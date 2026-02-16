@@ -219,6 +219,28 @@ If you cannot understand the query or it's not related to stocks, return:
             Tuple of (list of stock dicts with data, error message if any)
         """
         sector = (criteria.get("sector") or "").lower().strip()
+
+        # Map common sector abbreviations to full names (Yahoo Finance format)
+        sector_mapping = {
+            "it": "technology",
+            "tech": "technology",
+            "information technology": "technology",
+            "banking": "financial",
+            "banks": "financial",
+            "finance": "financial",
+            "pharma": "healthcare",
+            "pharmaceutical": "healthcare",
+            "fmcg": "consumer",
+            "consumer goods": "consumer",
+            "auto": "consumer cyclical",
+            "automobile": "consumer cyclical",
+        }
+
+        # Normalize sector
+        if sector and sector in sector_mapping:
+            sector = sector_mapping[sector]
+            logger.info(f"Mapped sector to: {sector}")
+
         pe_max = criteria.get("criteria", {}).get("pe_ratio_max")
         market_cap_min = criteria.get("criteria", {}).get("market_cap_min", 0)
         market_cap_max = criteria.get("criteria", {}).get("market_cap_max")
