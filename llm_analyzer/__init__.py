@@ -5,8 +5,9 @@ Uses Groq to convert natural language queries into structured stock searches
 
 import json
 import logging
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from groq import Groq
+import yfinance as yf
 import config
 
 logging.basicConfig(level=logging.INFO)
@@ -59,7 +60,8 @@ Extract:
 1. Stock symbols if mentioned (e.g., "TCS", "RELIANCE", "INFY")
 2. Sector/industry if mentioned (e.g., "banking", "tech", "IT", "pharma")
 3. Criteria like PE ratio, dividend yield, market cap
-4. Time period if mentioned
+4. Sort preference (e.g., "by market cap", "good PE", "high dividend")
+5. Time period if mentioned
 
 IMPORTANT:
 - If the user mentions a company NAME, convert it to its NSE SYMBOL:
@@ -92,9 +94,16 @@ Return ONLY valid JSON in this exact format:
     "dividend_yield_min": 2.0,
     "market_cap_min": 10000
   }},
+  "sort_by": "market_cap",
   "explanation": "Brief explanation of what stocks match this query",
   "error": null
 }}
+
+IMPORTANT for sort_by:
+- If query mentions "by market cap", "largest", "biggest" → "market_cap"
+- If query mentions "good PE", "low PE", "PE ratio" → "pe_ratio"
+- If query mentions "high dividend", "dividend yield" → "dividend_yield"
+- Default to "market_cap" if not specified
 
 If you cannot understand the query or it's not related to stocks, return:
 {{
@@ -155,43 +164,120 @@ If you cannot understand the query or it's not related to stocks, return:
         This is a simple implementation. In production, you'd query a database
         of all NSE stocks and filter by criteria.
         """
-        # Popular stocks by sector (sample data)
+        # Comprehensive stocks by sector
         # Each sector has multiple aliases to match different query patterns
         sector_stocks = {
-            "banking": ["HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK"],
-            "technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
-            "it": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
-            "tech": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
-            "information technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
-            "pharma": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA"],
-            "pharmaceutical": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA"],
-            "auto": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT"],
-            "automobile": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT"],
-            "fmcg": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR"],
-            "consumer goods": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR"],
-            "oil": ["RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO"],
-            "energy": ["RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO"],
-            "telecom": ["BHARTIARTL", "RJIO", "VODAIDEA"],
-            "telecommunications": ["BHARTIARTL", "RJIO", "VODAIDEA"],
-            "metal": ["TATASTEEL", "HINDALCO", "JSWSTEEL", "VEDL", "NATIONALUM"],
-            "steel": ["TATASTEEL", "JSWSTEEL", "SAIL", "JINDALSTEL"],
-            "cement": ["ULTRACEMCO", "GRASIM", "ACC", "SHREECEM", "AMBUJACEM"],
-            "finance": ["HDFCBANK", "ICICIBANK", "BAJFINANCE", "SBIN", "KOTAKBANK"],
+            "banking": ["HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK", "INDUSINDBK", "BANKBARODA", "PNB", "IDFCFIRSTB", "FEDERALBNK", "AUBANK", "BANDHANBNK"],
+            "technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTI", "LTTS", "COFORGE", "MINDTREE", "MPHASIS", "PERSISTENT", "CYIENT"],
+            "it": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTI", "LTTS", "COFORGE", "MINDTREE", "MPHASIS", "PERSISTENT", "CYIENT"],
+            "tech": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTI", "LTTS", "COFORGE", "MINDTREE", "MPHASIS", "PERSISTENT", "CYIENT"],
+            "information technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTI", "LTTS", "COFORGE", "MINDTREE", "MPHASIS", "PERSISTENT", "CYIENT"],
+            "pharma": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA", "LUPIN", "BIOCON", "TORNTPHARM", "ALKEM", "IPCALAB", "LALPATHLAB", "SYNGENE"],
+            "pharmaceutical": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA", "LUPIN", "BIOCON", "TORNTPHARM", "ALKEM", "IPCALAB", "LALPATHLAB", "SYNGENE"],
+            "auto": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR", "ASHOKLEY", "ESCORTS", "MOTHERSON", "BOSCHLTD", "BALKRISIND"],
+            "automobile": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR", "ASHOKLEY", "ESCORTS", "MOTHERSON", "BOSCHLTD", "BALKRISIND"],
+            "fmcg": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR", "GODREJCP", "MARICO", "COLPAL", "TATACONSUM", "EMAMILTD", "VBL", "RADICO"],
+            "consumer goods": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR", "GODREJCP", "MARICO", "COLPAL", "TATACONSUM", "EMAMILTD", "VBL", "RADICO"],
+            "food": ["NESTLEIND", "BRITANNIA", "TATACONSUM", "GODREJCP", "DABUR", "MARICO", "ITC", "VBL", "VARUN", "JUBLFOOD"],
+            "oil": ["RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO", "GAIL", "PETRONET", "OIL", "MGL"],
+            "energy": ["RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO", "GAIL", "PETRONET", "OIL", "MGL", "POWERGRID", "NTPC", "COALINDIA"],
+            "telecom": ["BHARTIARTL", "INDUSINDBK"],
+            "telecommunications": ["BHARTIARTL", "INDUSINDBK"],
+            "metal": ["TATASTEEL", "HINDALCO", "JSWSTEEL", "VEDL", "NATIONALUM", "HINDZINC", "NMDC", "SAIL", "JINDALSTEL", "COALINDIA"],
+            "steel": ["TATASTEEL", "JSWSTEEL", "SAIL", "JINDALSTEL", "HINDALCO"],
+            "cement": ["ULTRACEMCO", "GRASIM", "ACC", "SHREECEM", "AMBUJACEM", "DALMIACEM", "JKCEMENT", "RAMCOCEM", "INDIACEM"],
+            "finance": ["HDFCBANK", "ICICIBANK", "BAJFINANCE", "SBIN", "KOTAKBANK", "AXISBANK", "INDUSINDBK", "BAJAJFINSV", "SBILIFE", "HDFCLIFE", "ICICIGI", "ICICIPRULI"],
+            "realty": ["DLF", "OBEROIRLTY", "GODREJPROP", "BRIGADE", "PRESTIGE", "PHOENIXLTD", "SOBHA"],
+            "real estate": ["DLF", "OBEROIRLTY", "GODREJPROP", "BRIGADE", "PRESTIGE", "PHOENIXLTD", "SOBHA"],
+            "infrastructure": ["LT", "ADANIPORTS", "AARTI", "GMRINFRA", "IRB", "JKLAKSHMI"],
         }
 
         sector = criteria.get("sector", "").lower().strip()
 
         # Direct match
         if sector in sector_stocks:
-            return sector_stocks[sector][:5]  # Return top 5
+            return sector_stocks[sector]  # Return all stocks in sector
 
         # Partial match
         for key, symbols in sector_stocks.items():
             if key in sector or sector in key:
-                return symbols[:5]
+                return symbols  # Return all matching stocks
 
         # Default: return popular stocks
         return ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR"]
+
+    def screen_stocks(self, criteria: Dict) -> Tuple[List[Dict], str]:
+        """
+        Screen stocks based on criteria using live Yahoo Finance data
+
+        Args:
+            criteria: Dict with sector, pe_ratio_max, market_cap_min, dividend_yield_min, sort_by
+
+        Returns:
+            Tuple of (list of stock dicts with data, error message if any)
+        """
+        sector = criteria.get("sector", "").lower().strip()
+        pe_max = criteria.get("criteria", {}).get("pe_ratio_max")
+        market_cap_min = criteria.get("criteria", {}).get("market_cap_min", 0)
+        dividend_min = criteria.get("criteria", {}).get("dividend_yield_min", 0)
+        sort_by = criteria.get("sort_by", "market_cap")  # market_cap, pe_ratio, dividend_yield
+
+        # Get stock symbols for this sector
+        symbols = self.suggest_stocks(criteria)
+
+        if not symbols:
+            return [], "No stocks found for this sector"
+
+        logger.info(f"Screening {len(symbols)} stocks in sector '{sector}' with criteria: PE<{pe_max}, MCap>{market_cap_min}, Div>{dividend_min}")
+
+        results = []
+
+        for symbol in symbols:
+            try:
+                # Add .NS suffix for NSE stocks
+                ticker_symbol = f"{symbol}.NS" if not symbol.endswith(('.NS', '.BO')) else symbol
+                stock = yf.Ticker(ticker_symbol)
+                info = stock.info
+
+                # Extract key metrics
+                market_cap = info.get('marketCap', 0)
+                pe_ratio = info.get('trailingPE') or info.get('forwardPE', 0)
+                dividend_yield = info.get('dividendYield', 0)
+                company_name = info.get('longName', symbol)
+                current_price = info.get('currentPrice') or info.get('regularMarketPrice', 0)
+
+                # Apply filters
+                if pe_max and pe_ratio and pe_ratio > pe_max:
+                    continue
+                if market_cap_min and market_cap < market_cap_min:
+                    continue
+                if dividend_min and dividend_yield < dividend_min:
+                    continue
+
+                results.append({
+                    'symbol': symbol,
+                    'company_name': company_name,
+                    'market_cap': market_cap,
+                    'pe_ratio': pe_ratio if pe_ratio else 0,
+                    'dividend_yield': dividend_yield,
+                    'current_price': current_price,
+                })
+
+            except Exception as e:
+                logger.warning(f"Failed to fetch data for {symbol}: {e}")
+                continue
+
+        # Sort results
+        if sort_by == "market_cap":
+            results.sort(key=lambda x: x['market_cap'], reverse=True)
+        elif sort_by == "pe_ratio":
+            results.sort(key=lambda x: x['pe_ratio'] if x['pe_ratio'] else float('inf'))
+        elif sort_by == "dividend_yield":
+            results.sort(key=lambda x: x['dividend_yield'], reverse=True)
+
+        logger.info(f"Screening complete: {len(results)} stocks match criteria")
+
+        return results, None
 
 
 # Convenience function

@@ -156,31 +156,56 @@ def display_welcome_screen():
                     st.success("✅ Query understood!")
                     st.write(f"**Interpretation:** {result.get('explanation', 'N/A')}")
 
-                    # Get stock symbols - either from LLM or fallback to sector suggestions
-                    symbols = result.get('symbols', [])
-                    if not symbols and result.get('sector'):
-                        # LLM didn't return symbols but identified a sector
-                        # Use our sector-to-stocks mapping
-                        symbols = analyzer.suggest_stocks(result)
-                        if symbols:
-                            st.info("💡 Showing popular stocks in this sector")
-
-                    if symbols:
-                        st.write("**Suggested Stocks:**", ", ".join(symbols))
-
-                        # Allow user to select a stock
-                        selected = st.selectbox("Select a stock to view", symbols)
-                        if st.button("View Details"):
-                            st.session_state.symbol_to_search = selected
-                            st.rerun()
-
+                    # Show sector and criteria
                     if result.get('sector'):
                         st.write(f"**Sector:** {result['sector']}")
 
                     if result.get('criteria'):
-                        st.write("**Criteria:**")
+                        st.write("**Screening Criteria:**")
                         for key, value in result['criteria'].items():
-                            st.write(f"- {key}: {value}")
+                            if value:
+                                st.write(f"- {key}: {value}")
+
+                    # Screen stocks with live data from Yahoo Finance
+                    with st.spinner("🔍 Fetching live data from Yahoo Finance..."):
+                        stocks, error = analyzer.screen_stocks(result)
+
+                    if error:
+                        st.error(f"❌ {error}")
+                    elif not stocks:
+                        st.warning("No stocks match your criteria. Try adjusting your filters.")
+                    else:
+                        st.success(f"✅ Found {len(stocks)} matching stocks")
+
+                        # Display results in a table
+                        import pandas as pd
+
+                        df = pd.DataFrame(stocks)
+                        df['market_cap_cr'] = (df['market_cap'] / 10000000).round(2)  # Convert to Crores
+                        df['dividend_yield'] = (df['dividend_yield'] * 100).round(2)  # Convert to percentage
+
+                        display_df = df[[
+                            'symbol', 'company_name', 'current_price',
+                            'market_cap_cr', 'pe_ratio', 'dividend_yield'
+                        ]].copy()
+
+                        display_df.columns = [
+                            'Symbol', 'Company', 'Price (₹)',
+                            'Market Cap (Cr)', 'P/E Ratio', 'Dividend Yield (%)'
+                        ]
+
+                        st.dataframe(display_df, width=None, hide_index=True)
+
+                        # Allow user to select a stock
+                        st.markdown("---")
+                        selected = st.selectbox(
+                            "Select a stock to view detailed analysis",
+                            options=df['symbol'].tolist(),
+                            format_func=lambda x: f"{x} - {df[df['symbol']==x]['company_name'].iloc[0]}"
+                        )
+                        if st.button("📊 View Full Analysis", type="primary"):
+                            st.session_state.symbol_to_search = selected
+                            st.rerun()
 
     st.markdown("---")
 
