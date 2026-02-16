@@ -170,12 +170,15 @@ def display_welcome_screen():
                     with st.spinner("🔍 Fetching live data from Yahoo Finance..."):
                         stocks, error = analyzer.screen_stocks(result)
 
-                    if error:
-                        st.error(f"❌ {error}")
-                    elif not stocks:
-                        st.warning("No stocks match your criteria. Try adjusting your filters.")
+                    if not stocks:
+                        if error:
+                            st.error(f"❌ {error}")
+                        else:
+                            st.warning("No stocks match your criteria. Try adjusting your filters.")
                     else:
                         st.success(f"✅ Found {len(stocks)} matching stocks")
+                        if error:  # Warning about some stocks failing
+                            st.warning(error)
 
                         # Display results in a table
                         import pandas as pd

@@ -73,13 +73,13 @@ IMPORTANT:
   - Wipro → WIPRO
   - HCL Tech → HCLTECH
   - Maruti → MARUTI
-  - Tata Motors → TATAMOTORS
+  - Mahindra → M&M
 
 - If user asks for "top stocks" in a sector (e.g., "top IT stocks", "best banking stocks"), suggest 3-5 popular stocks:
   - IT/Tech: TCS, INFY, WIPRO, HCLTECH, TECHM
   - Banking: HDFCBANK, ICICIBANK, SBIN, AXISBANK, KOTAKBANK
   - Pharma: SUNPHARMA, DRREDDY, CIPLA, DIVISLAB
-  - Auto: MARUTI, TATAMOTORS, M&M, BAJAJ-AUTO
+  - Auto: MARUTI, M&M, BAJAJ-AUTO, EICHERMOT
   - FMCG: HINDUNILVR, ITC, NESTLEIND, BRITANNIA
 
 - If you cannot determine specific symbols AND no sector is mentioned, leave the symbols array empty
@@ -175,8 +175,8 @@ If you cannot understand the query or it's not related to stocks, return:
             "information technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM", "LTI", "LTTS", "COFORGE", "MINDTREE", "MPHASIS", "PERSISTENT", "CYIENT"],
             "pharma": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA", "LUPIN", "BIOCON", "TORNTPHARM", "ALKEM", "IPCALAB", "LALPATHLAB", "SYNGENE"],
             "pharmaceutical": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA", "LUPIN", "BIOCON", "TORNTPHARM", "ALKEM", "IPCALAB", "LALPATHLAB", "SYNGENE"],
-            "auto": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR", "ASHOKLEY", "ESCORTS", "MOTHERSON", "BOSCHLTD", "BALKRISIND"],
-            "automobile": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR", "ASHOKLEY", "ESCORTS", "MOTHERSON", "BOSCHLTD", "BALKRISIND"],
+            "auto": ["MARUTI", "M&M", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR", "ASHOKLEY", "ESCORTS", "MOTHERSON", "BOSCHLTD", "BALKRISIND"],
+            "automobile": ["MARUTI", "M&M", "BAJAJ-AUTO", "EICHERMOT", "HEROMOTOCO", "TVSMOTOR", "ASHOKLEY", "ESCORTS", "MOTHERSON", "BOSCHLTD", "BALKRISIND"],
             "fmcg": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR", "GODREJCP", "MARICO", "COLPAL", "TATACONSUM", "EMAMILTD", "VBL", "RADICO"],
             "consumer goods": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR", "GODREJCP", "MARICO", "COLPAL", "TATACONSUM", "EMAMILTD", "VBL", "RADICO"],
             "food": ["NESTLEIND", "BRITANNIA", "TATACONSUM", "GODREJCP", "DABUR", "MARICO", "ITC", "VBL", "VARUN", "JUBLFOOD"],
@@ -225,7 +225,7 @@ If you cannot understand the query or it's not related to stocks, return:
         sort_by = criteria.get("sort_by", "market_cap")  # market_cap, pe_ratio, dividend_yield
 
         # Get stock symbols for this sector (or all popular stocks if no sector)
-        symbols = self.suggest_stocks(criteria) if sector else ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR", "SBIN", "ICICIBANK", "BHARTIARTL", "ITC", "KOTAKBANK", "LT", "AXISBANK", "MARUTI", "SUNPHARMA", "TATAMOTORS", "BAJFINANCE", "WIPRO", "HCLTECH", "ULTRACEMCO", "TITAN"]
+        symbols = self.suggest_stocks(criteria) if sector else ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR", "SBIN", "ICICIBANK", "BHARTIARTL", "ITC", "KOTAKBANK", "LT", "AXISBANK", "MARUTI", "SUNPHARMA", "M&M", "BAJFINANCE", "WIPRO", "HCLTECH", "ULTRACEMCO", "TITAN"]
 
         if not symbols:
             return [], "No stocks found for this sector"
@@ -233,20 +233,35 @@ If you cannot understand the query or it's not related to stocks, return:
         logger.info(f"Screening {len(symbols)} stocks with criteria: Sector={sector or 'All'}, PE<{pe_max}, MCap {market_cap_min}-{market_cap_max or 'inf'}, Div>{dividend_min}")
 
         results = []
+        failed_stocks = []
 
         for symbol in symbols:
             try:
                 # Add .NS suffix for NSE stocks
                 ticker_symbol = f"{symbol}.NS" if not symbol.endswith(('.NS', '.BO')) else symbol
                 stock = yf.Ticker(ticker_symbol)
+
+                # Try to get basic price data first to verify stock exists
+                hist = stock.history(period='1d')
+                if hist.empty:
+                    logger.warning(f"No data available for {symbol} on Yahoo Finance")
+                    failed_stocks.append(symbol)
+                    continue
+
                 info = stock.info
+                current_price = hist['Close'].iloc[-1] if not hist.empty else 0
 
                 # Extract key metrics
                 market_cap = info.get('marketCap', 0)
                 pe_ratio = info.get('trailingPE') or info.get('forwardPE', 0)
                 dividend_yield = info.get('dividendYield', 0)
-                company_name = info.get('longName', symbol)
-                current_price = info.get('currentPrice') or info.get('regularMarketPrice', 0)
+                company_name = info.get('longName', info.get('shortName', symbol))
+
+                # Skip if we don't have minimum required data
+                if not current_price and not market_cap:
+                    logger.warning(f"Insufficient data for {symbol}")
+                    failed_stocks.append(symbol)
+                    continue
 
                 # Apply filters
                 if pe_max and pe_ratio and pe_ratio > pe_max:
@@ -269,6 +284,7 @@ If you cannot understand the query or it's not related to stocks, return:
 
             except Exception as e:
                 logger.warning(f"Failed to fetch data for {symbol}: {e}")
+                failed_stocks.append(symbol)
                 continue
 
         # Sort results
@@ -279,9 +295,16 @@ If you cannot understand the query or it's not related to stocks, return:
         elif sort_by == "dividend_yield":
             results.sort(key=lambda x: x['dividend_yield'], reverse=True)
 
-        logger.info(f"Screening complete: {len(results)} stocks match criteria")
+        logger.info(f"Screening complete: {len(results)} stocks match criteria, {len(failed_stocks)} failed")
 
-        return results, None
+        # Return error message if some stocks failed
+        error_msg = None
+        if failed_stocks and len(failed_stocks) < len(symbols):
+            error_msg = f"⚠️ Could not fetch data for: {', '.join(failed_stocks[:5])}{'...' if len(failed_stocks) > 5 else ''} (Yahoo Finance limitation)"
+        elif not results:
+            error_msg = "No stocks with valid data found. Yahoo Finance may not have coverage for these stocks."
+
+        return results, error_msg
 
 
 # Convenience function
