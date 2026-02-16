@@ -9,6 +9,7 @@ from typing import Dict, List, Optional, Tuple
 from groq import Groq
 import yfinance as yf
 import config
+from database import StockDatabase
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -209,7 +210,7 @@ If you cannot understand the query or it's not related to stocks, return:
 
     def screen_stocks(self, criteria: Dict) -> Tuple[List[Dict], str]:
         """
-        Screen stocks based on criteria using live Yahoo Finance data
+        Screen stocks based on criteria using cached database
 
         Args:
             criteria: Dict with sector, pe_ratio_max, market_cap_min, dividend_yield_min, sort_by
@@ -224,87 +225,59 @@ If you cannot understand the query or it's not related to stocks, return:
         dividend_min = criteria.get("criteria", {}).get("dividend_yield_min", 0)
         sort_by = criteria.get("sort_by", "market_cap")  # market_cap, pe_ratio, dividend_yield
 
-        # Get stock symbols for this sector (or all popular stocks if no sector)
-        symbols = self.suggest_stocks(criteria) if sector else ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR", "SBIN", "ICICIBANK", "BHARTIARTL", "ITC", "KOTAKBANK", "LT", "AXISBANK", "MARUTI", "SUNPHARMA", "M&M", "BAJFINANCE", "WIPRO", "HCLTECH", "ULTRACEMCO", "TITAN"]
+        logger.info(f"Screening database with criteria: Sector={sector or 'All'}, PE<{pe_max}, MCap {market_cap_min}-{market_cap_max or 'inf'}, Div>{dividend_min}")
 
-        if not symbols:
-            return [], "No stocks found for this sector"
+        # Query database instead of live yfinance
+        db = StockDatabase()
 
-        logger.info(f"Screening {len(symbols)} stocks with criteria: Sector={sector or 'All'}, PE<{pe_max}, MCap {market_cap_min}-{market_cap_max or 'inf'}, Div>{dividend_min}")
+        try:
+            # Build search criteria for database
+            search_criteria = {
+                'sector': sector if sector else None,
+                'pe_ratio_max': pe_max,
+                'market_cap_min': market_cap_min,
+                'market_cap_max': market_cap_max,
+                'dividend_yield_min': dividend_min,
+                'sort_by': sort_by,
+                'sort_order': 'DESC' if sort_by == 'market_cap' or sort_by == 'dividend_yield' else 'ASC',
+                'limit': 100
+            }
 
-        results = []
-        failed_stocks = []
+            # Query database
+            results = db.search_stocks(search_criteria)
 
-        for symbol in symbols:
-            try:
-                # Add .NS suffix for NSE stocks
-                ticker_symbol = f"{symbol}.NS" if not symbol.endswith(('.NS', '.BO')) else symbol
-                stock = yf.Ticker(ticker_symbol)
-
-                # Try to get basic price data first to verify stock exists
-                hist = stock.history(period='1d')
-                if hist.empty:
-                    logger.warning(f"No data available for {symbol} on Yahoo Finance")
-                    failed_stocks.append(symbol)
-                    continue
-
-                info = stock.info
-                current_price = hist['Close'].iloc[-1] if not hist.empty else 0
-
-                # Extract key metrics
-                market_cap = info.get('marketCap', 0)
-                pe_ratio = info.get('trailingPE') or info.get('forwardPE', 0)
-                dividend_yield = info.get('dividendYield', 0)
-                company_name = info.get('longName', info.get('shortName', symbol))
-
-                # Skip if we don't have minimum required data
-                if not current_price and not market_cap:
-                    logger.warning(f"Insufficient data for {symbol}")
-                    failed_stocks.append(symbol)
-                    continue
-
-                # Apply filters
-                if pe_max and pe_ratio and pe_ratio > pe_max:
-                    continue
-                if market_cap_min and market_cap < market_cap_min:
-                    continue
-                if market_cap_max and market_cap > market_cap_max * 10000000:  # Convert crores to actual value
-                    continue
-                if dividend_min and dividend_yield < dividend_min:
-                    continue
-
-                results.append({
-                    'symbol': symbol,
-                    'company_name': company_name,
-                    'market_cap': market_cap,
-                    'pe_ratio': pe_ratio if pe_ratio else 0,
-                    'dividend_yield': dividend_yield,
-                    'current_price': current_price,
+            # Convert to display format (market cap to crores, dividend to percentage)
+            formatted_results = []
+            for stock in results:
+                formatted_results.append({
+                    'symbol': stock['symbol'],
+                    'company_name': stock['company_name'],
+                    'market_cap': stock['market_cap'] or 0,
+                    'pe_ratio': stock['pe_ratio'] or 0,
+                    'dividend_yield': stock['dividend_yield'] or 0,
+                    'current_price': stock['current_price'] or 0,
                 })
 
-            except Exception as e:
-                logger.warning(f"Failed to fetch data for {symbol}: {e}")
-                failed_stocks.append(symbol)
-                continue
+            db.close()
 
-        # Sort results
-        if sort_by == "market_cap":
-            results.sort(key=lambda x: x['market_cap'], reverse=True)
-        elif sort_by == "pe_ratio":
-            results.sort(key=lambda x: x['pe_ratio'] if x['pe_ratio'] else float('inf'))
-        elif sort_by == "dividend_yield":
-            results.sort(key=lambda x: x['dividend_yield'], reverse=True)
+            logger.info(f"Screening complete: {len(formatted_results)} stocks found in database")
 
-        logger.info(f"Screening complete: {len(results)} stocks match criteria, {len(failed_stocks)} failed")
+            # Generate appropriate error/warning messages
+            error_msg = None
+            if not formatted_results:
+                db_stats = StockDatabase().get_stats()
+                total_stocks = db_stats['total_stocks']
+                if total_stocks == 0:
+                    error_msg = "⚠️ Database is empty. Please run 'python3 scripts/fetch_stock_data.py' to populate data."
+                else:
+                    error_msg = f"No stocks match your criteria. Database has {total_stocks} stocks. Try broader filters."
 
-        # Return error message if some stocks failed
-        error_msg = None
-        if failed_stocks and len(failed_stocks) < len(symbols):
-            error_msg = f"⚠️ Could not fetch data for: {', '.join(failed_stocks[:5])}{'...' if len(failed_stocks) > 5 else ''} (Yahoo Finance limitation)"
-        elif not results:
-            error_msg = "No stocks with valid data found. Yahoo Finance may not have coverage for these stocks."
+            return formatted_results, error_msg
 
-        return results, error_msg
+        except Exception as e:
+            logger.error(f"Error querying database: {e}")
+            db.close()
+            return [], f"Database error: {str(e)}"
 
 
 # Convenience function
