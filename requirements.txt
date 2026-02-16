@@ -1,30 +1,27 @@
-# Core Dependencies
-yfinance==0.2.49
-streamlit==1.40.0
-pandas==2.2.3
-numpy==2.2.1
+# Core Dependencies (Python 3.9 compatible)
+yfinance>=0.2.40
+streamlit>=1.35.0
+pandas>=2.0.0,<2.3.0
+numpy>=1.24.0,<2.0.0
 
 # PDF Processing (from PateProject)
-pdfplumber==0.11.9
-PyPDF2==3.0.1
-
-# Data Storage
-sqlite3-python==1.0.0
+pdfplumber>=0.10.0
+PyPDF2>=3.0.0
 
 # Web Scraping & API
-requests==2.32.3
-beautifulsoup4==4.12.3
+requests>=2.31.0
+beautifulsoup4>=4.12.0
 
 # NSE/BSE Data
-nsepython==2.7
+nsepython>=2.5
 
 # Optional: LLM Integration
-openai==1.58.1
-groq==0.11.0
+openai>=1.30.0
+groq>=0.9.0
 
 # Visualization
-plotly==5.24.1
-matplotlib==3.10.0
+plotly>=5.18.0
+matplotlib>=3.7.0
 
 # Utilities
-python-dotenv==1.0.1
+python-dotenv>=1.0.0
