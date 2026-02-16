@@ -194,7 +194,7 @@ def display_welcome_screen():
                             'Market Cap (Cr)', 'P/E Ratio', 'Dividend Yield (%)'
                         ]
 
-                        st.dataframe(display_df, width=None, hide_index=True)
+                        st.dataframe(display_df, hide_index=True)
 
                         # Allow user to select a stock
                         st.markdown("---")
