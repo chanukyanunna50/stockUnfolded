@@ -156,11 +156,20 @@ def display_welcome_screen():
                     st.success("✅ Query understood!")
                     st.write(f"**Interpretation:** {result.get('explanation', 'N/A')}")
 
-                    if result.get('symbols'):
-                        st.write("**Suggested Stocks:**", ", ".join(result['symbols']))
+                    # Get stock symbols - either from LLM or fallback to sector suggestions
+                    symbols = result.get('symbols', [])
+                    if not symbols and result.get('sector'):
+                        # LLM didn't return symbols but identified a sector
+                        # Use our sector-to-stocks mapping
+                        symbols = analyzer.suggest_stocks(result)
+                        if symbols:
+                            st.info("💡 Showing popular stocks in this sector")
+
+                    if symbols:
+                        st.write("**Suggested Stocks:**", ", ".join(symbols))
 
                         # Allow user to select a stock
-                        selected = st.selectbox("Select a stock to view", result['symbols'])
+                        selected = st.selectbox("Select a stock to view", symbols)
                         if st.button("View Details"):
                             st.session_state.symbol_to_search = selected
                             st.rerun()

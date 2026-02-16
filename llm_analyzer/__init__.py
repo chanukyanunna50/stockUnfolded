@@ -57,7 +57,7 @@ User Query: "{user_query}"
 
 Extract:
 1. Stock symbols if mentioned (e.g., "TCS", "RELIANCE", "INFY")
-2. Sector/industry if mentioned (e.g., "banking", "tech", "pharma")
+2. Sector/industry if mentioned (e.g., "banking", "tech", "IT", "pharma")
 3. Criteria like PE ratio, dividend yield, market cap
 4. Time period if mentioned
 
@@ -70,8 +70,17 @@ IMPORTANT:
   - ICICI Bank → ICICIBANK
   - Wipro → WIPRO
   - HCL Tech → HCLTECH
+  - Maruti → MARUTI
+  - Tata Motors → TATAMOTORS
 
-- If you cannot determine specific symbols, leave the symbols array empty
+- If user asks for "top stocks" in a sector (e.g., "top IT stocks", "best banking stocks"), suggest 3-5 popular stocks:
+  - IT/Tech: TCS, INFY, WIPRO, HCLTECH, TECHM
+  - Banking: HDFCBANK, ICICIBANK, SBIN, AXISBANK, KOTAKBANK
+  - Pharma: SUNPHARMA, DRREDDY, CIPLA, DIVISLAB
+  - Auto: MARUTI, TATAMOTORS, M&M, BAJAJ-AUTO
+  - FMCG: HINDUNILVR, ITC, NESTLEIND, BRITANNIA
+
+- If you cannot determine specific symbols AND no sector is mentioned, leave the symbols array empty
 - If the query is unclear or too vague, explain why in the "error" field
 
 Return ONLY valid JSON in this exact format:
@@ -147,22 +156,39 @@ If you cannot understand the query or it's not related to stocks, return:
         of all NSE stocks and filter by criteria.
         """
         # Popular stocks by sector (sample data)
+        # Each sector has multiple aliases to match different query patterns
         sector_stocks = {
             "banking": ["HDFCBANK", "ICICIBANK", "SBIN", "AXISBANK", "KOTAKBANK"],
             "technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
+            "it": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
+            "tech": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
+            "information technology": ["TCS", "INFY", "WIPRO", "HCLTECH", "TECHM"],
             "pharma": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA"],
+            "pharmaceutical": ["SUNPHARMA", "DRREDDY", "CIPLA", "DIVISLAB", "AUROPHARMA"],
             "auto": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT"],
+            "automobile": ["MARUTI", "TATAMOTORS", "M&M", "BAJAJ-AUTO", "EICHERMOT"],
             "fmcg": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR"],
+            "consumer goods": ["HINDUNILVR", "ITC", "NESTLEIND", "BRITANNIA", "DABUR"],
             "oil": ["RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO"],
+            "energy": ["RELIANCE", "ONGC", "IOC", "BPCL", "HINDPETRO"],
             "telecom": ["BHARTIARTL", "RJIO", "VODAIDEA"],
+            "telecommunications": ["BHARTIARTL", "RJIO", "VODAIDEA"],
+            "metal": ["TATASTEEL", "HINDALCO", "JSWSTEEL", "VEDL", "NATIONALUM"],
+            "steel": ["TATASTEEL", "JSWSTEEL", "SAIL", "JINDALSTEL"],
+            "cement": ["ULTRACEMCO", "GRASIM", "ACC", "SHREECEM", "AMBUJACEM"],
+            "finance": ["HDFCBANK", "ICICIBANK", "BAJFINANCE", "SBIN", "KOTAKBANK"],
         }
 
-        sector = criteria.get("sector", "").lower()
+        sector = criteria.get("sector", "").lower().strip()
 
-        # Match sector
+        # Direct match
+        if sector in sector_stocks:
+            return sector_stocks[sector][:5]  # Return top 5
+
+        # Partial match
         for key, symbols in sector_stocks.items():
             if key in sector or sector in key:
-                return symbols[:5]  # Return top 5
+                return symbols[:5]
 
         # Default: return popular stocks
         return ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR"]
