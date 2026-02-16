@@ -92,7 +92,8 @@ Return ONLY valid JSON in this exact format:
   "criteria": {{
     "pe_ratio_max": 20,
     "dividend_yield_min": 2.0,
-    "market_cap_min": 10000
+    "market_cap_min": 10000,
+    "market_cap_max": 50000
   }},
   "sort_by": "market_cap",
   "explanation": "Brief explanation of what stocks match this query",
@@ -216,19 +217,20 @@ If you cannot understand the query or it's not related to stocks, return:
         Returns:
             Tuple of (list of stock dicts with data, error message if any)
         """
-        sector = criteria.get("sector", "").lower().strip()
+        sector = (criteria.get("sector") or "").lower().strip()
         pe_max = criteria.get("criteria", {}).get("pe_ratio_max")
         market_cap_min = criteria.get("criteria", {}).get("market_cap_min", 0)
+        market_cap_max = criteria.get("criteria", {}).get("market_cap_max")
         dividend_min = criteria.get("criteria", {}).get("dividend_yield_min", 0)
         sort_by = criteria.get("sort_by", "market_cap")  # market_cap, pe_ratio, dividend_yield
 
-        # Get stock symbols for this sector
-        symbols = self.suggest_stocks(criteria)
+        # Get stock symbols for this sector (or all popular stocks if no sector)
+        symbols = self.suggest_stocks(criteria) if sector else ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR", "SBIN", "ICICIBANK", "BHARTIARTL", "ITC", "KOTAKBANK", "LT", "AXISBANK", "MARUTI", "SUNPHARMA", "TATAMOTORS", "BAJFINANCE", "WIPRO", "HCLTECH", "ULTRACEMCO", "TITAN"]
 
         if not symbols:
             return [], "No stocks found for this sector"
 
-        logger.info(f"Screening {len(symbols)} stocks in sector '{sector}' with criteria: PE<{pe_max}, MCap>{market_cap_min}, Div>{dividend_min}")
+        logger.info(f"Screening {len(symbols)} stocks with criteria: Sector={sector or 'All'}, PE<{pe_max}, MCap {market_cap_min}-{market_cap_max or 'inf'}, Div>{dividend_min}")
 
         results = []
 
@@ -250,6 +252,8 @@ If you cannot understand the query or it's not related to stocks, return:
                 if pe_max and pe_ratio and pe_ratio > pe_max:
                     continue
                 if market_cap_min and market_cap < market_cap_min:
+                    continue
+                if market_cap_max and market_cap > market_cap_max * 10000000:  # Convert crores to actual value
                     continue
                 if dividend_min and dividend_yield < dividend_min:
                     continue
