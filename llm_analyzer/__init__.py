@@ -5,11 +5,14 @@ Uses Groq to convert natural language queries into structured stock searches
 
 import json
 import logging
+import os
+import time
 from typing import Dict, List, Optional, Tuple
 from groq import Groq
 import yfinance as yf
 import config
 from database import StockDatabase
+from query_logger import get_query_logger
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -24,6 +27,44 @@ class QueryAnalyzer:
             self.client = None
         else:
             self.client = Groq(api_key=config.GROQ_API_KEY)
+
+        # Load field mappings
+        self.field_mappings = self._load_field_mappings()
+
+    def _load_field_mappings(self) -> str:
+        """Load field mappings from field_mappings.txt"""
+        mapping_file = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'field_mappings.txt')
+
+        if not os.path.exists(mapping_file):
+            logger.warning(f"Field mappings file not found: {mapping_file}")
+            return ""
+
+        try:
+            with open(mapping_file, 'r') as f:
+                content = f.read()
+
+            # Parse and format the mappings for the LLM
+            mappings = []
+            for line in content.split('\n'):
+                line = line.strip()
+                # Skip comments, empty lines, and section headers
+                if not line or line.startswith('#') or line.startswith('=='):
+                    continue
+
+                if ':' in line:
+                    field, aliases = line.split(':', 1)
+                    field = field.strip()
+                    aliases = aliases.strip()
+                    if aliases:  # Only include if user provided aliases
+                        mappings.append(f"  • {field} → {aliases}")
+
+            if mappings:
+                return "\n" + "\n".join(mappings)
+            return ""
+
+        except Exception as e:
+            logger.error(f"Error loading field mappings: {e}")
+            return ""
 
     def is_available(self) -> bool:
         """Check if LLM analyzer is available"""
@@ -53,6 +94,17 @@ class QueryAnalyzer:
             }
 
         try:
+            # Build field mappings section
+            field_mappings_text = ""
+            if self.field_mappings:
+                field_mappings_text = f"""
+
+DATABASE FIELD TERMINOLOGY (User's preferred terms):
+{self.field_mappings}
+
+When the user mentions these terms in their query, map them to the corresponding database field names.
+"""
+
             prompt = f"""You are a stock market analyst assistant. Parse the following natural language query about Indian stocks (NSE/BSE) into a structured JSON response.
 
 User Query: "{user_query}"
@@ -60,9 +112,10 @@ User Query: "{user_query}"
 Extract:
 1. Stock symbols if mentioned (e.g., "TCS", "RELIANCE", "INFY")
 2. Sector/industry if mentioned (e.g., "banking", "tech", "IT", "pharma")
-3. Criteria like PE ratio, dividend yield, market cap
+3. Criteria like PE ratio, dividend yield, market cap, ROE, ROCE, debt ratios, margins, growth rates
 4. Sort preference (e.g., "by market cap", "good PE", "high dividend")
 5. Time period if mentioned
+{field_mappings_text}
 
 IMPORTANT:
 - If the user mentions a company NAME, convert it to its NSE SYMBOL:
@@ -94,17 +147,37 @@ Return ONLY valid JSON in this exact format:
     "pe_ratio_max": 20,
     "dividend_yield_min": 2.0,
     "market_cap_min": 10000,
-    "market_cap_max": 50000
+    "market_cap_max": 50000,
+    "roe_min": 15,
+    "roce_min": 15,
+    "debt_to_equity_max": 1.0
   }},
   "sort_by": "market_cap",
   "explanation": "Brief explanation of what stocks match this query",
   "error": null
 }}
 
+IMPORTANT for criteria fields - these are the available database fields you can filter on:
+- pe_ratio_max, forward_pe_max, pb_ratio_max, price_to_sales_max
+- dividend_yield_min, payout_ratio_max
+- market_cap_min, market_cap_max, enterprise_value_min
+- roe_min, roa_min, roce_min
+- debt_to_equity_max, current_ratio_min, quick_ratio_min
+- gross_margins_min, operating_margins_min, profit_margins_min, ebitda_margins_min
+- revenue_growth_min, earnings_growth_min, sales_growth_yoy_min
+- beta_max
+- promoter_holding_min (for "promoter holding", "insider holding", "promoter stake" queries)
+- institutional_holding_min (for "FII holding", "institutional holding" queries)
+
+IMPORTANT: When user mentions "promoter holding" or "insider holding", use "promoter_holding_min" field.
+When user mentions "institutional holding" or "FII holding", use "institutional_holding_min" field.
+
 IMPORTANT for sort_by:
 - If query mentions "by market cap", "largest", "biggest" → "market_cap"
 - If query mentions "good PE", "low PE", "PE ratio" → "pe_ratio"
 - If query mentions "high dividend", "dividend yield" → "dividend_yield"
+- If query mentions "ROE", "return on equity" → "roe"
+- If query mentions "ROCE" → "roce"
 - Default to "market_cap" if not specified
 
 If you cannot understand the query or it's not related to stocks, return:
@@ -208,16 +281,20 @@ If you cannot understand the query or it's not related to stocks, return:
         # Default: return popular stocks
         return ["RELIANCE", "TCS", "HDFCBANK", "INFY", "HINDUNILVR"]
 
-    def screen_stocks(self, criteria: Dict) -> Tuple[List[Dict], str]:
+    def screen_stocks(self, criteria: Dict, user_query: str = "") -> Tuple[List[Dict], str]:
         """
         Screen stocks based on criteria using cached database
 
         Args:
             criteria: Dict with sector, pe_ratio_max, market_cap_min, dividend_yield_min, sort_by
+            user_query: Original user query for logging
 
         Returns:
             Tuple of (list of stock dicts with data, error message if any)
         """
+        start_time = time.time()
+        query_log = get_query_logger()
+
         sector = (criteria.get("sector") or "").lower().strip()
 
         # Map common sector abbreviations to full names (Yahoo Finance format)
@@ -245,9 +322,16 @@ If you cannot understand the query or it's not related to stocks, return:
         market_cap_min = criteria.get("criteria", {}).get("market_cap_min", 0)
         market_cap_max = criteria.get("criteria", {}).get("market_cap_max")
         dividend_min = criteria.get("criteria", {}).get("dividend_yield_min", 0)
+        promoter_holding_min = criteria.get("criteria", {}).get("promoter_holding_min")
+        institutional_holding_min = criteria.get("criteria", {}).get("institutional_holding_min")
+        roe_min = criteria.get("criteria", {}).get("roe_min")
+        roce_min = criteria.get("criteria", {}).get("roce_min")
+        debt_to_equity_max = criteria.get("criteria", {}).get("debt_to_equity_max")
+        revenue_growth_min = criteria.get("criteria", {}).get("revenue_growth_min")
+        operating_margins_min = criteria.get("criteria", {}).get("operating_margins_min")
         sort_by = criteria.get("sort_by", "market_cap")  # market_cap, pe_ratio, dividend_yield
 
-        logger.info(f"Screening database with criteria: Sector={sector or 'All'}, PE<{pe_max}, MCap {market_cap_min}-{market_cap_max or 'inf'}, Div>{dividend_min}")
+        logger.info(f"Screening database with criteria: Sector={sector or 'All'}, PE<{pe_max}, MCap {market_cap_min}-{market_cap_max or 'inf'}, Div>{dividend_min}, PromoterHolding>{promoter_holding_min}, ROE>{roe_min}, RevGrowth>{revenue_growth_min}, OpMargin>{operating_margins_min}")
 
         # Query database instead of live yfinance
         db = StockDatabase()
@@ -260,6 +344,13 @@ If you cannot understand the query or it's not related to stocks, return:
                 'market_cap_min': market_cap_min,
                 'market_cap_max': market_cap_max,
                 'dividend_yield_min': dividend_min,
+                'promoter_holding_min': promoter_holding_min,
+                'institutional_holding_min': institutional_holding_min,
+                'roe_min': roe_min,
+                'roce_min': None,  # Skip ROCE since data is missing
+                'debt_to_equity_max': debt_to_equity_max,
+                'revenue_growth_min': revenue_growth_min,
+                'operating_margins_min': operating_margins_min,
                 'sort_by': sort_by,
                 'sort_order': 'DESC' if sort_by == 'market_cap' or sort_by == 'dividend_yield' else 'ASC',
                 'limit': 100
@@ -268,19 +359,56 @@ If you cannot understand the query or it's not related to stocks, return:
             # Query database
             results = db.search_stocks(search_criteria)
 
-            # Convert to display format (market cap to crores, dividend to percentage)
+            # Convert to display format - return all available fields
             formatted_results = []
             for stock in results:
-                formatted_results.append({
-                    'symbol': stock['symbol'],
-                    'company_name': stock['company_name'],
-                    'market_cap': stock['market_cap'] or 0,
-                    'pe_ratio': stock['pe_ratio'] or 0,
-                    'dividend_yield': stock['dividend_yield'] or 0,
-                    'current_price': stock['current_price'] or 0,
-                })
+                # Create a dict with all available fields, defaulting to 0 or None
+                formatted_stock = {
+                    'symbol': stock.get('symbol', ''),
+                    'company_name': stock.get('company_name', ''),
+                    'current_price': stock.get('current_price') or 0,
+                    'market_cap': stock.get('market_cap') or 0,
+                    'pe_ratio': stock.get('pe_ratio') or 0,
+                    'forward_pe': stock.get('forward_pe') or 0,
+                    'pb_ratio': stock.get('pb_ratio') or 0,
+                    'price_to_sales': stock.get('price_to_sales') or 0,
+                    'dividend_yield': stock.get('dividend_yield') or 0,
+                    'dividend_rate': stock.get('dividend_rate') or 0,
+                    'roe': stock.get('roe') or 0,
+                    'roa': stock.get('roa') or 0,
+                    'roce': stock.get('roce') or 0,
+                    'debt_to_equity': stock.get('debt_to_equity') or 0,
+                    'current_ratio': stock.get('current_ratio') or 0,
+                    'quick_ratio': stock.get('quick_ratio') or 0,
+                    'gross_margins': stock.get('gross_margins') or 0,
+                    'operating_margins': stock.get('operating_margins') or 0,
+                    'profit_margins': stock.get('profit_margins') or 0,
+                    'ebitda_margins': stock.get('ebitda_margins') or 0,
+                    'revenue_growth': stock.get('revenue_growth') or 0,
+                    'earnings_growth': stock.get('earnings_growth') or 0,
+                    'sales_growth_yoy': stock.get('sales_growth_yoy') or 0,
+                    'profit_growth_yoy': stock.get('profit_growth_yoy') or 0,
+                    'eps': stock.get('eps') or 0,
+                    'trailing_eps': stock.get('trailing_eps') or 0,
+                    'forward_eps': stock.get('forward_eps') or 0,
+                    'beta': stock.get('beta') or 0,
+                    'fifty_two_week_high': stock.get('fifty_two_week_high') or 0,
+                    'fifty_two_week_low': stock.get('fifty_two_week_low') or 0,
+                    'held_percent_insiders': stock.get('held_percent_insiders') or 0,
+                    'held_percent_institutions': stock.get('held_percent_institutions') or 0,
+                    'enterprise_value': stock.get('enterprise_value') or 0,
+                    'total_revenue': stock.get('total_revenue') or 0,
+                    'total_debt': stock.get('total_debt') or 0,
+                    'free_cashflow': stock.get('free_cashflow') or 0,
+                    'book_value': stock.get('book_value') or 0,
+                    'target_mean_price': stock.get('target_mean_price') or 0,
+                    'recommendation_key': stock.get('recommendation_key') or 'N/A',
+                }
+                formatted_results.append(formatted_stock)
 
             db.close()
+
+            execution_time = (time.time() - start_time) * 1000  # Convert to ms
 
             logger.info(f"Screening complete: {len(formatted_results)} stocks found in database")
 
@@ -294,10 +422,46 @@ If you cannot understand the query or it's not related to stocks, return:
                 else:
                     error_msg = f"No stocks match your criteria. Database has {total_stocks} stocks. Try broader filters."
 
+            # Log the query
+            query_log.log_query(
+                user_query=user_query,
+                groq_response=criteria,
+                database_filters={
+                    'sector': sector,
+                    'pe_max': pe_max,
+                    'market_cap_min': market_cap_min,
+                    'market_cap_max': market_cap_max,
+                    'dividend_min': dividend_min,
+                    'promoter_holding_min': promoter_holding_min,
+                    'institutional_holding_min': institutional_holding_min,
+                    'roe_min': roe_min,
+                    'roce_min': None,  # Skipped - data missing
+                    'debt_to_equity_max': debt_to_equity_max,
+                    'revenue_growth_min': revenue_growth_min,
+                    'operating_margins_min': operating_margins_min,
+                    'sort_by': sort_by
+                },
+                results_count=len(formatted_results),
+                execution_time_ms=execution_time,
+                error_message=error_msg
+            )
+
             return formatted_results, error_msg
 
         except Exception as e:
             logger.error(f"Error querying database: {e}")
+            execution_time = (time.time() - start_time) * 1000
+
+            # Log the error
+            query_log.log_query(
+                user_query=user_query,
+                groq_response=criteria,
+                database_filters=None,
+                results_count=0,
+                execution_time_ms=execution_time,
+                error_message=str(e)
+            )
+
             db.close()
             return [], f"Database error: {str(e)}"
 

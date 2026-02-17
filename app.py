@@ -74,40 +74,48 @@ def main():
     # Main content
     st.title("🔍 Indian Stock Research Dashboard")
 
-    # Check if we have a symbol to search from popular stocks
-    if 'symbol_to_search' in st.session_state:
-        symbol_input = st.session_state.symbol_to_search
-        search_clicked = True
-        del st.session_state.symbol_to_search
+    # Create tabs
+    tab1, tab2 = st.tabs(["📊 Stock Search", "📜 Query History"])
 
-    # Handle search
-    if search_clicked and symbol_input:
-        with st.spinner(f"Fetching data for {symbol_input}..."):
-            exchange_code = "NS" if exchange == "NSE" else "BO"
-            fetcher = StockDataFetcher()
-            stock_info = fetcher.get_stock_info(f"{symbol_input}.{exchange_code}")
+    with tab1:
+        # Check if we have a symbol to search from popular stocks
+        if 'symbol_to_search' in st.session_state:
+            symbol_input = st.session_state.symbol_to_search
+            search_clicked = True
+            del st.session_state.symbol_to_search
 
-            if stock_info:
-                st.session_state.selected_stock = stock_info
-                st.session_state.symbol = f"{symbol_input}.{exchange_code}"
-                st.session_state.last_updated = datetime.now()
-            else:
-                st.error(f"❌ **Could not fetch data for {symbol_input}**")
-                st.warning("""
-                **Possible reasons:**
-                - Stock symbol might be incorrect
-                - Stock might not be listed on {exchange}
-                - Yahoo Finance API might be temporarily unavailable
-                - Try searching with the full NSE symbol (e.g., RELIANCE.NS)
-                """.format(exchange=exchange))
-                return
+        # Handle search
+        if search_clicked and symbol_input:
+            with st.spinner(f"Fetching data for {symbol_input}..."):
+                exchange_code = "NS" if exchange == "NSE" else "BO"
+                fetcher = StockDataFetcher()
+                stock_info = fetcher.get_stock_info(f"{symbol_input}.{exchange_code}")
 
-    # Display stock data if available
-    if st.session_state.selected_stock:
-        display_stock_dashboard(st.session_state.selected_stock, st.session_state.symbol)
-    else:
-        # Welcome screen with NL Query
-        display_welcome_screen()
+                if stock_info:
+                    st.session_state.selected_stock = stock_info
+                    st.session_state.symbol = f"{symbol_input}.{exchange_code}"
+                    st.session_state.last_updated = datetime.now()
+                else:
+                    st.error(f"❌ **Could not fetch data for {symbol_input}**")
+                    st.warning("""
+                    **Possible reasons:**
+                    - Stock symbol might be incorrect
+                    - Stock might not be listed on {exchange}
+                    - Yahoo Finance API might be temporarily unavailable
+                    - Try searching with the full NSE symbol (e.g., RELIANCE.NS)
+                    """.format(exchange=exchange))
+                    return
+
+        # Display stock data if available
+        if st.session_state.selected_stock:
+            display_stock_dashboard(st.session_state.selected_stock, st.session_state.symbol)
+        else:
+            # Welcome screen with NL Query
+            display_welcome_screen()
+
+    with tab2:
+        # Query history view
+        display_query_history()
 
 
 def display_welcome_screen():
@@ -168,7 +176,7 @@ def display_welcome_screen():
 
                     # Screen stocks with live data from Yahoo Finance
                     with st.spinner("🔍 Fetching live data from Yahoo Finance..."):
-                        stocks, error = analyzer.screen_stocks(result)
+                        stocks, error = analyzer.screen_stocks(result, user_query=query_text)
 
                     if not stocks:
                         if error:
@@ -183,21 +191,128 @@ def display_welcome_screen():
                         # Display results in a table
                         import pandas as pd
 
+                        # Initialize column preferences in session state
+                        if 'display_columns' not in st.session_state:
+                            st.session_state.display_columns = [
+                                'symbol', 'company_name', 'current_price',
+                                'market_cap', 'pe_ratio', 'dividend_yield'
+                            ]
+
+                        # Available columns with display names
+                        available_columns = {
+                            'symbol': 'Symbol',
+                            'company_name': 'Company Name',
+                            'current_price': 'Current Price (₹)',
+                            'market_cap': 'Market Cap (Cr)',
+                            'pe_ratio': 'P/E Ratio',
+                            'forward_pe': 'Forward P/E',
+                            'pb_ratio': 'P/B Ratio',
+                            'price_to_sales': 'Price to Sales',
+                            'dividend_yield': 'Dividend Yield (%)',
+                            'dividend_rate': 'Dividend Rate (₹)',
+                            'roe': 'ROE (%)',
+                            'roa': 'ROA (%)',
+                            'roce': 'ROCE (%)',
+                            'debt_to_equity': 'Debt to Equity',
+                            'current_ratio': 'Current Ratio',
+                            'quick_ratio': 'Quick Ratio',
+                            'gross_margins': 'Gross Margin (%)',
+                            'operating_margins': 'Operating Margin (%)',
+                            'profit_margins': 'Profit Margin (%)',
+                            'ebitda_margins': 'EBITDA Margin (%)',
+                            'revenue_growth': 'Revenue Growth (%)',
+                            'earnings_growth': 'Earnings Growth (%)',
+                            'sales_growth_yoy': 'Sales Growth YoY (%)',
+                            'profit_growth_yoy': 'Profit Growth YoY (%)',
+                            'eps': 'EPS (₹)',
+                            'trailing_eps': 'Trailing EPS (₹)',
+                            'forward_eps': 'Forward EPS (₹)',
+                            'beta': 'Beta',
+                            'fifty_two_week_high': '52W High (₹)',
+                            'fifty_two_week_low': '52W Low (₹)',
+                            'held_percent_insiders': 'Promoter Holding (%)',
+                            'held_percent_institutions': 'Institutional Holding (%)',
+                            'enterprise_value': 'Enterprise Value (Cr)',
+                            'total_revenue': 'Revenue (Cr)',
+                            'total_debt': 'Total Debt (Cr)',
+                            'free_cashflow': 'Free Cash Flow (Cr)',
+                            'book_value': 'Book Value (₹)',
+                            'target_mean_price': 'Target Price (₹)',
+                            'recommendation_key': 'Analyst Rating'
+                        }
+
+                        # Column selector with gear icon
+                        with st.expander("⚙️ Customize Columns", expanded=False):
+                            selected_columns = st.multiselect(
+                                "Select columns to display:",
+                                options=list(available_columns.keys()),
+                                default=st.session_state.display_columns,
+                                format_func=lambda x: available_columns[x],
+                                help="Choose which fields you want to see in the results table"
+                            )
+
+                            if selected_columns:
+                                st.session_state.display_columns = selected_columns
+
+                            # Quick presets
+                            col1, col2, col3, col4 = st.columns(4)
+                            with col1:
+                                if st.button("📊 Default View"):
+                                    st.session_state.display_columns = [
+                                        'symbol', 'company_name', 'current_price',
+                                        'market_cap', 'pe_ratio', 'dividend_yield'
+                                    ]
+                                    st.rerun()
+                            with col2:
+                                if st.button("💰 Valuation View"):
+                                    st.session_state.display_columns = [
+                                        'symbol', 'company_name', 'pe_ratio', 'pb_ratio',
+                                        'price_to_sales', 'dividend_yield', 'market_cap'
+                                    ]
+                                    st.rerun()
+                            with col3:
+                                if st.button("📈 Profitability View"):
+                                    st.session_state.display_columns = [
+                                        'symbol', 'company_name', 'roe', 'roce', 'roa',
+                                        'profit_margins', 'operating_margins'
+                                    ]
+                                    st.rerun()
+                            with col4:
+                                if st.button("🚀 Growth View"):
+                                    st.session_state.display_columns = [
+                                        'symbol', 'company_name', 'revenue_growth',
+                                        'earnings_growth', 'sales_growth_yoy', 'profit_growth_yoy'
+                                    ]
+                                    st.rerun()
+
+                        # Build dataframe with selected columns
                         df = pd.DataFrame(stocks)
-                        df['market_cap_cr'] = (df['market_cap'] / 10000000).round(2)  # Convert to Crores
-                        df['dividend_yield'] = (df['dividend_yield'] * 100).round(2)  # Convert to percentage
 
-                        display_df = df[[
-                            'symbol', 'company_name', 'current_price',
-                            'market_cap_cr', 'pe_ratio', 'dividend_yield'
-                        ]].copy()
+                        # Prepare display dataframe
+                        display_df = pd.DataFrame()
+                        for col in st.session_state.display_columns:
+                            if col in df.columns:
+                                if col == 'market_cap':
+                                    display_df[available_columns[col]] = (df[col] / 10000000).round(2)
+                                elif col == 'enterprise_value':
+                                    display_df[available_columns[col]] = (df[col] / 10000000).round(2)
+                                elif col == 'total_revenue':
+                                    display_df[available_columns[col]] = (df[col] / 10000000).round(2)
+                                elif col == 'total_debt':
+                                    display_df[available_columns[col]] = (df[col] / 10000000).round(2)
+                                elif col == 'free_cashflow':
+                                    display_df[available_columns[col]] = (df[col] / 10000000).round(2)
+                                elif col in ['dividend_yield', 'roe', 'roa', 'roce', 'gross_margins',
+                                           'operating_margins', 'profit_margins', 'ebitda_margins',
+                                           'revenue_growth', 'earnings_growth', 'sales_growth_yoy',
+                                           'profit_growth_yoy', 'held_percent_insiders', 'held_percent_institutions']:
+                                    display_df[available_columns[col]] = (df[col] * 100).round(2)
+                                else:
+                                    display_df[available_columns[col]] = df[col].round(2) if df[col].dtype in ['float64', 'float32'] else df[col]
+                            else:
+                                display_df[available_columns[col]] = "N/A"
 
-                        display_df.columns = [
-                            'Symbol', 'Company', 'Price (₹)',
-                            'Market Cap (Cr)', 'P/E Ratio', 'Dividend Yield (%)'
-                        ]
-
-                        st.dataframe(display_df, hide_index=True)
+                        st.dataframe(display_df, hide_index=True, use_container_width=True)
 
                         # Allow user to select a stock
                         st.markdown("---")
@@ -444,6 +559,122 @@ def display_charts(symbol: str):
     else:
         st.warning("⚠️ **No price data available**")
         st.write("Historical price data could not be fetched. The stock might be newly listed or data unavailable.")
+
+
+def display_query_history():
+    """Display query history from the database"""
+    from query_logger import get_query_logger
+    import json
+
+    st.header("📜 Query History")
+    st.markdown("View all your past queries and their database interpretations")
+
+    query_log = get_query_logger()
+
+    # Get statistics
+    stats = query_log.get_query_stats()
+
+    # Display statistics in columns
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        st.metric("Total Queries", stats['total_queries'])
+    with col2:
+        st.metric("Success Rate", stats['success_rate'])
+    with col3:
+        st.metric("Failed Queries", stats['error_queries'])
+    with col4:
+        st.metric("Avg Response Time", f"{stats['avg_execution_time_ms']:.0f}ms")
+
+    st.markdown("---")
+
+    # Number of queries to show
+    limit = st.slider("Number of recent queries to display", min_value=5, max_value=100, value=20, step=5)
+
+    # Get recent queries
+    queries = query_log.get_recent_queries(limit=limit)
+
+    if not queries:
+        st.info("📭 No queries logged yet. Make your first query in the Stock Search tab!")
+        return
+
+    # Display queries
+    for i, query in enumerate(queries, 1):
+        with st.expander(f"Query {i}: {query['user_query'][:60]}...", expanded=(i <= 3)):
+            col1, col2 = st.columns([2, 1])
+
+            with col1:
+                st.markdown(f"**🕐 Timestamp:** {query['timestamp']}")
+                st.markdown(f"**👤 Your Query:**")
+                st.code(query['user_query'], language=None)
+
+                # Groq interpretation
+                if query['groq_response']:
+                    try:
+                        groq_data = json.loads(query['groq_response'])
+                        st.markdown("**🤖 AI Interpretation:**")
+
+                        if groq_data.get('explanation'):
+                            st.info(groq_data['explanation'])
+
+                        # Show parsed fields
+                        parsed_col1, parsed_col2 = st.columns(2)
+                        with parsed_col1:
+                            if groq_data.get('symbols'):
+                                st.markdown(f"**Symbols:** {', '.join(groq_data['symbols'])}")
+                            if groq_data.get('sector'):
+                                st.markdown(f"**Sector:** {groq_data['sector']}")
+                        with parsed_col2:
+                            if groq_data.get('sort_by'):
+                                st.markdown(f"**Sort By:** {groq_data['sort_by']}")
+
+                        # Show criteria
+                        if groq_data.get('criteria'):
+                            st.markdown("**Filtering Criteria:**")
+                            criteria_text = []
+                            for key, value in groq_data['criteria'].items():
+                                if value is not None and value != 0:
+                                    criteria_text.append(f"- {key}: {value}")
+                            if criteria_text:
+                                st.markdown("\n".join(criteria_text))
+
+                    except:
+                        st.code(query['groq_response'][:200], language="json")
+
+            with col2:
+                # Results summary
+                st.metric("Results Found", query['results_count'])
+                st.metric("Execution Time", f"{query['execution_time_ms']:.0f}ms")
+
+                if query['error_message']:
+                    st.error(f"❌ Error: {query['error_message'][:50]}...")
+
+            # Database query description
+            if query['database_query_description']:
+                st.markdown("**💾 Database Query:**")
+                st.code(query['database_query_description'], language=None)
+
+            # Detailed filters (collapsible)
+            if query['database_filters']:
+                try:
+                    db_filters = json.loads(query['database_filters'])
+                    with st.expander("View Detailed Filters"):
+                        st.json(db_filters)
+                except:
+                    pass
+
+    st.markdown("---")
+
+    # Export options
+    st.subheader("📤 Export Query History")
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("Export to JSON"):
+            output_file = query_log.export_to_json()
+            st.success(f"✅ Exported to: {output_file}")
+    with col2:
+        if st.button("Export to CSV"):
+            output_file = query_log.export_to_csv()
+            st.success(f"✅ Exported to: {output_file}")
 
 
 if __name__ == "__main__":

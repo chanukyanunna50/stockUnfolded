@@ -1,0 +1,171 @@
+# Stock Database Field Mappings
+# Format: <yahoo_field_name> : <your_terminology>
+# Leave blank or use same name if you use the standard term
+# This file is used by the LLM to understand your queries better
+
+# ==================== BASIC INFORMATION ====================
+symbol : ticker, stock code, stock symbol
+company_name : company, name
+long_name : full name, official name
+short_name :
+sector :
+industry :
+industry_disp :
+website :
+exchange : 
+currency :
+country :
+city :
+state :
+zip_code :
+address1 :
+address2 :
+phone :
+full_time_employees : employees, total employees, workforce
+
+# ==================== PRICE DATA ====================
+current_price : price, stock price, current rate, CMP, LTP, last traded price
+previous_close : yesterday close, prev close
+open_price : open, opening price, today open
+day_high : high, today high, day's high
+day_low : low, today low, day's low
+regular_market_price :
+
+# ==================== 52-WEEK DATA ====================
+fifty_two_week_high : 52w high, year high, annual high
+fifty_two_week_low : 52w low, year low, annual low
+fifty_two_week_change : 52w change
+fifty_two_week_change_percent : 52w return, yearly return
+
+# ==================== MOVING AVERAGES ====================
+fifty_day_average : 50 DMA, 50 day MA, 50 day moving average
+fifty_day_average_change :
+fifty_day_average_change_percent :
+two_hundred_day_average : 200 DMA, 200 day MA, 200 day moving average
+two_hundred_day_average_change :
+two_hundred_day_average_change_percent :
+
+# ==================== MARKET CAP & SIZE ====================
+market_cap : mcap, market capitalisation, market cap in crores, cap
+enterprise_value : EV, enterprise val
+shares_outstanding : outstanding shares, total shares
+float_shares : free float, floating shares
+implied_shares_outstanding :
+
+# ==================== VALUATION RATIOS ====================
+pe_ratio : PE, P/E, price to earnings, PE ratio, PER
+forward_pe : forward PE, future PE
+peg_ratio : PEG, PE to growth
+pb_ratio : PB, P/B, price to book, book value ratio
+price_to_sales : P/S, price to sales, PS ratio
+enterprise_to_revenue : EV/Revenue, EV to sales
+enterprise_to_ebitda : EV/EBITDA
+
+# ==================== PROFITABILITY METRICS ====================
+gross_margins : gross margin, gross profit margin, GPM
+operating_margins : operating margin, OPM, EBIT margin
+profit_margins : profit margin, net margin, NPM, net profit margin
+ebitda_margins : EBITDA margin
+roe : ROE, return on equity, return on networth
+roa : ROA, return on assets
+roce : ROCE, return on capital employed, return on capital
+
+# ==================== GROWTH RATES ====================
+revenue_growth : sales growth, revenue growth rate, topline growth
+earnings_growth : profit growth, earnings growth rate, bottomline growth
+earnings_quarterly_growth : quarterly earnings growth, QoQ earnings growth
+sales_growth_yoy : sales growth YoY, yearly sales growth, revenue YoY
+profit_growth_yoy : profit growth YoY, yearly profit growth, PAT growth YoY
+
+# ==================== EPS METRICS ====================
+eps : EPS, earnings per share, earning per share
+trailing_eps : TTM EPS, last year EPS
+forward_eps : future EPS, next year EPS, projected EPS
+eps_current_year : current year EPS, this year EPS
+eps_forward :
+
+# ==================== DIVIDEND METRICS ====================
+dividend_rate : dividend, dividend per share, DPS
+dividend_yield : div yield, dividend %, dividend percentage
+payout_ratio : dividend payout, payout %, dividend payout ratio
+five_year_avg_dividend_yield : avg dividend yield, 5y avg div yield
+trailing_annual_dividend_rate : annual dividend, yearly dividend
+trailing_annual_dividend_yield :
+ex_dividend_date : ex-div date, ex date
+last_dividend_value : last dividend
+last_dividend_date :
+
+# ==================== REVENUE & INCOME ====================
+total_revenue : revenue, sales, turnover, topline, total sales
+revenue_per_share : sales per share
+ebitda : EBITDA, operating profit
+gross_profits : gross profit
+net_income_to_common : net profit, PAT, net income, profit after tax
+
+# ==================== BALANCE SHEET ====================
+total_cash : cash, cash balance, cash and equivalents
+total_cash_per_share : cash per share
+total_assets : assets, total assets
+total_liabilities : liabilities, total liabilities
+total_debt : debt, total debt, borrowings
+net_debt : net borrowings
+book_value : book value per share, BVPS
+operating_cashflow : operating cash flow, OCF, cash from operations
+free_cashflow : free cash flow, FCF
+
+# ==================== FINANCIAL HEALTH RATIOS ====================
+debt_to_equity : D/E, debt to equity, D/E ratio, leverage ratio
+current_ratio : liquidity ratio
+quick_ratio : acid test ratio
+interest_coverage : interest cover, times interest earned
+
+# ==================== ANALYST RECOMMENDATIONS ====================
+target_high_price : highest target, max target price
+target_low_price : lowest target, min target price
+target_mean_price : average target, mean target, avg target price
+target_median_price : median target
+recommendation_mean : analyst rating, recommendation score
+recommendation_key : recommendation, analyst view, rating
+number_of_analyst_opinions : number of analysts, analyst coverage
+
+# ==================== OWNERSHIP ====================
+held_percent_insiders : insider holding, promoter holding, insider ownership
+held_percent_institutions : institutional holding, FII holding, institution ownership
+shares_percent_shares_out :
+shares_short : short interest, shares shorted
+short_ratio : days to cover
+short_percent_of_float : short % of float, short interest %
+
+# ==================== VOLUME & LIQUIDITY ====================
+volume : traded volume, today volume, daily volume
+average_volume : avg volume, average traded volume
+average_volume_10days : 10 day avg volume
+average_daily_volume_10day :
+average_daily_volume_3month : 3 month avg volume
+
+# ==================== TRADING METRICS ====================
+beta : stock beta, volatility vs market
+bid : bid price
+ask : ask price, offer price
+bid_size : bid quantity
+ask_size : ask quantity, offer quantity
+
+# ==================== RISK SCORES ====================
+audit_risk :
+board_risk :
+compensation_risk :
+shareholder_rights_risk :
+overall_risk : risk score, total risk
+
+# ==================== FISCAL & METADATA ====================
+last_fiscal_year_end :
+next_fiscal_year_end :
+most_recent_quarter : latest quarter
+exchange_timezone_name :
+exchange_timezone_short_name :
+gmt_offset_milliseconds :
+quote_type :
+first_trade_date_milliseconds : listing date, IPO date
+last_updated : data date, last refresh
+data_quality_score :
+data_source : data source
