@@ -138,11 +138,48 @@ class QueryLogger:
             conn.close()
 
             logger.info(f"Query logged with ID: {log_id}")
+
+            # Also append to text file for easy access
+            self._append_to_text_file(log_id, user_query, results_count, execution_time_ms, error_message)
+
             return log_id
 
         except Exception as e:
             logger.error(f"Failed to log query: {e}")
             return None
+
+    def _append_to_text_file(self, log_id: int, user_query: str, results_count: int,
+                             execution_time_ms: float, error_message: Optional[str] = None):
+        """Append query to past_queries.txt file"""
+        try:
+            text_file_path = "past_queries.txt"
+
+            # Check if file exists, if not create with header
+            if not os.path.exists(text_file_path):
+                with open(text_file_path, 'w', encoding='utf-8') as f:
+                    f.write('='*100 + '\n')
+                    f.write('STOCK UNFOLDED - QUERY HISTORY\n')
+                    f.write('='*100 + '\n\n')
+                    f.write(f'Last Updated: {datetime.now().strftime("%B %d, %Y at %I:%M %p")}\n')
+                    f.write('='*100 + '\n\n')
+
+            # Append new query
+            with open(text_file_path, 'a', encoding='utf-8') as f:
+                time_str = datetime.now().strftime('%b %d, %Y %I:%M %p')
+
+                f.write(f'Query #{log_id} - {time_str}\n')
+                f.write('-'*100 + '\n')
+                f.write(f'Question: {user_query}\n')
+                f.write(f'Results: {results_count} stocks found\n')
+                f.write(f'Speed: {execution_time_ms:.2f}ms\n')
+
+                if error_message:
+                    f.write(f'Error: {error_message}\n')
+
+                f.write('\n' + '='*100 + '\n\n')
+
+        except Exception as e:
+            logger.warning(f"Failed to append to text file: {e}")
 
     def _format_database_query_description(self, filters: Optional[Dict]) -> str:
         """Format database filters into human-readable description"""

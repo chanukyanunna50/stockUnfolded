@@ -1,0 +1,187 @@
+====================================================================================================
+STOCK UNFOLDED - QUERY HISTORY
+====================================================================================================
+
+Total Queries: 18
+Last Updated: February 17, 2026 at 04:27 PM
+====================================================================================================
+
+Query #18 - Feb 17, 2026 10:24 AM
+----------------------------------------------------------------------------------------------------
+Question: I want companies with market cap less than 50000 crore,
+promoter holding more than 50 percent,
+ROE atleast 15 percent
+ROCE atleast 15 percent
+Atleast 10 percent consistent sales growth for the last 10 years
+operating margin atleast 10 percent and consistently improving.
+No Debt or marginally low like less than 0.5 percent of equity or reserves
+Has free cash flows
+Gives consistent Dividends
+Results: 1 stocks found
+Speed: 23.93ms
+
+====================================================================================================
+
+Query #17 - Feb 17, 2026 10:13 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, ROCE at least 15 percent, at least 10 percent revenue growth, operating margin at least 10 percent, debt to equity less than 0.5
+Results: 1 stocks found
+Speed: 23.09ms
+
+====================================================================================================
+
+Query #16 - Feb 17, 2026 09:26 AM
+----------------------------------------------------------------------------------------------------
+Question: I want companies with market cap less than 50000 crore,
+promoter holding more than 50 percent,
+ROE atleast 15 percent
+ROCE atleast 15 percent
+Atleast 10 percent consistent sales growth for the last 10 years
+operating margin atleast 10 percent and consistently improving.
+No Debt or marginally low like less than 0.5 percent of equity or reserves
+Has free cash flows
+Gives consistent Dividends
+Results: 0 stocks found
+Speed: 23.67ms
+Error: No stocks match your criteria. Database has 2248 stocks. Try broader filters.
+
+====================================================================================================
+
+Query #15 - Feb 17, 2026 09:23 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, debt to equity less than 0.5
+Results: 2 stocks found
+Speed: 22.56ms
+
+====================================================================================================
+
+Query #14 - Feb 17, 2026 09:23 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, debt to equity less than 0.5
+Results: 2 stocks found
+Speed: 24.22ms
+
+====================================================================================================
+
+Query #13 - Feb 17, 2026 09:22 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, ROCE at least 15 percent, at least 10 percent consistent sales growth, operating margin at least 10 percent and consistently improving, debt to equity less than 0.5, free cash flows, consistent dividends
+Results: 0 stocks found
+Speed: 20.85ms
+Error: No stocks match your criteria. Database has 2248 stocks. Try broader filters.
+
+====================================================================================================
+
+Query #12 - Feb 17, 2026 09:21 AM
+----------------------------------------------------------------------------------------------------
+Question: show me stocks with market cap less than 10000 crores, 
+promoter holding more than 50%, and ROE more than 15%
+
+Results: 26 stocks found
+Speed: 58.62ms
+
+====================================================================================================
+
+Query #11 - Feb 17, 2026 09:20 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with less than 10000 crore market cap, promoter holding more than 50 percent, ROE at least 15 percent
+Results: 26 stocks found
+Speed: 24.03ms
+
+====================================================================================================
+
+Query #10 - Feb 17, 2026 08:57 AM
+----------------------------------------------------------------------------------------------------
+Question: show me stocks with market cap less than 10000 crores, 
+promoter holding more than 50%, and ROE more than 15%
+
+Results: 0 stocks found
+Speed: 26.94ms
+Error: No stocks match your criteria. Database has 2248 stocks. Try broader filters.
+
+====================================================================================================
+
+Query #9 - Feb 17, 2026 08:54 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with less than 10000 crore market cap, promoter holding more than 50 percent, consistent sales growth, consistent operating margin expansion.
+And ROE atleast 15 percent and ROCE also atleast 15 percent
+Results: 0 stocks found
+Speed: 23.94ms
+Error: No stocks match your criteria. Database has 2248 stocks. Try broader filters.
+
+====================================================================================================
+
+Query #8 - Feb 17, 2026 08:50 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with less than 10000 crore market cap, promoter holding more than 50 percent, consistent sales growth, consistent operating margin expansion.
+And ROE atleast 5 percent and ROCE also atleast 15 percent
+Results: 0 stocks found
+Speed: 30.52ms
+Error: No stocks match your criteria. Database has 2248 stocks. Try broader filters.
+
+====================================================================================================
+
+Query #7 - Feb 17, 2026 08:48 AM
+----------------------------------------------------------------------------------------------------
+Question: stocks with less than 10000 crore market cap, promoter holding more than 50 percent, consistent sales growth, consistent operating margin expansion
+Results: 100 stocks found
+Speed: 24.49ms
+
+====================================================================================================
+
+Query #6 - Feb 16, 2026 08:24 PM
+----------------------------------------------------------------------------------------------------
+Question: stocks with promoter holding more than 90 percent
+Results: 39 stocks found
+Speed: 35.02ms
+
+====================================================================================================
+
+Query #5 - Feb 16, 2026 08:18 PM
+----------------------------------------------------------------------------------------------------
+Question: stocks with promoter holding more than 90 percent
+Results: 100 stocks found
+Speed: 22.92ms
+
+====================================================================================================
+
+Query #4 - Feb 16, 2026 08:18 PM
+----------------------------------------------------------------------------------------------------
+Question: stocks with promoter holding more than 90 percent
+Results: 100 stocks found
+Speed: 49.22ms
+
+====================================================================================================
+
+Query #3 - Feb 16, 2026 08:17 PM
+----------------------------------------------------------------------------------------------------
+Question: stocks with promoter holding more than 90 percent
+Results: 100 stocks found
+Speed: 37.25ms
+
+====================================================================================================
+
+Query #2 - Feb 16, 2026 08:17 PM
+----------------------------------------------------------------------------------------------------
+Question: stocks with promoter holding more than 90 percent
+Results: 100 stocks found
+Speed: 33.35ms
+
+====================================================================================================
+
+Query #1 - Feb 16, 2026 08:10 PM
+----------------------------------------------------------------------------------------------------
+Question: show me IT stocks with good ROE
+Results: 12 stocks found
+Speed: 523.45ms
+
+====================================================================================================
+
+Query #19 - Feb 17, 2026 04:28 PM
+----------------------------------------------------------------------------------------------------
+Question: Test query - IT stocks with ROE > 20%
+Results: 10 stocks found
+Speed: 26.24ms
+
+====================================================================================================
+

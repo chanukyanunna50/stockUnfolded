@@ -1,0 +1,302 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>Query Logs</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        h1 { color: #333; }
+        .query { background: white; padding: 15px; margin: 10px 0; border-radius: 5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .query-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .query-id { font-weight: bold; color: #2196F3; }
+        .query-time { color: #666; }
+        .query-text { margin: 10px 0; padding: 10px; background: #f9f9f9; border-left: 3px solid #2196F3; }
+        .query-criteria { color: #666; font-size: 0.9em; margin: 5px 0; }
+        .query-results { display: inline-block; background: #4CAF50; color: white; padding: 3px 10px; border-radius: 3px; font-size: 0.9em; }
+        .query-error { color: #f44336; margin-top: 10px; }
+        .stats { background: white; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>📝 Query Logs</h1>
+    <div class="stats">
+        <strong>Total Queries:</strong> 18
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #18</span>
+            <span class="query-time">Feb 17, 2026 10:24 AM</span>
+        </div>
+        <div class="query-text">I want companies with market cap less than 50000 crore,
+promoter holding more than 50 percent,
+ROE atleast 15 percent
+ROCE atleast 15 percent
+Atleast 10 percent consistent sales growth for the last 10 years
+operating margin atleast 10 percent and consistently improving.
+No Debt or marginally low like less than 0.5 percent of equity or reserves
+Has free cash flows
+Gives consistent Dividends</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=50000, promoter_holding_min=50, roe_min=15, roce_min=15, revenue_growth_min=10, operating_margins_min=10, debt_to_equity_max=0.5, free_cashflow=True, dividend_yield_min=0</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">1 results</span>
+            <span style="margin-left: 10px; color: #666;">23.9ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #17</span>
+            <span class="query-time">Feb 17, 2026 10:13 AM</span>
+        </div>
+        <div class="query-text">stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, ROCE at least 15 percent, at least 10 percent revenue growth, operating margin at least 10 percent, debt to equity less than 0.5</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=50000, promoter_holding_min=50, roe_min=15, roce_min=15, revenue_growth_min=10, operating_margins_min=10, debt_to_equity_max=0.5</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">1 results</span>
+            <span style="margin-left: 10px; color: #666;">23.1ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #16</span>
+            <span class="query-time">Feb 17, 2026 09:26 AM</span>
+        </div>
+        <div class="query-text">I want companies with market cap less than 50000 crore,
+promoter holding more than 50 percent,
+ROE atleast 15 percent
+ROCE atleast 15 percent
+Atleast 10 percent consistent sales growth for the last 10 years
+operating margin atleast 10 percent and consistently improving.
+No Debt or marginally low like less than 0.5 percent of equity or reserves
+Has free cash flows
+Gives consistent Dividends</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=50000, promoter_holding_min=50, roe_min=15, roce_min=15, revenue_growth_min=10, operating_margins_min=10, debt_to_equity_max=0.5, free_cashflow=True, dividend_yield_min=0</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">0 results</span>
+            <span style="margin-left: 10px; color: #666;">23.7ms</span>
+        </div>
+        <div class="query-error"><strong>Error:</strong> No stocks match your criteria. Database has 2248 stocks. Try broader filters.</div>
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #15</span>
+            <span class="query-time">Feb 17, 2026 09:23 AM</span>
+        </div>
+        <div class="query-text">stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, debt to equity less than 0.5</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=50000, roe_min=15, debt_to_equity_max=0.5, promoter_holding_min=50</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">2 results</span>
+            <span style="margin-left: 10px; color: #666;">22.6ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #14</span>
+            <span class="query-time">Feb 17, 2026 09:23 AM</span>
+        </div>
+        <div class="query-text">stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, debt to equity less than 0.5</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=50000, roe_min=15, debt_to_equity_max=0.5, promoter_holding_min=50</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">2 results</span>
+            <span style="margin-left: 10px; color: #666;">24.2ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #13</span>
+            <span class="query-time">Feb 17, 2026 09:22 AM</span>
+        </div>
+        <div class="query-text">stocks with market cap less than 50000 crore, promoter holding more than 50 percent, ROE at least 15 percent, ROCE at least 15 percent, at least 10 percent consistent sales growth, operating margin at least 10 percent and consistently improving, debt to equity less than 0.5, free cash flows, consistent dividends</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=50000, promoter_holding_min=50, roe_min=15, roce_min=15, revenue_growth_min=10, operating_margins_min=10, debt_to_equity_max=0.5</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">0 results</span>
+            <span style="margin-left: 10px; color: #666;">20.8ms</span>
+        </div>
+        <div class="query-error"><strong>Error:</strong> No stocks match your criteria. Database has 2248 stocks. Try broader filters.</div>
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #12</span>
+            <span class="query-time">Feb 17, 2026 09:21 AM</span>
+        </div>
+        <div class="query-text">show me stocks with market cap less than 10000 crores, 
+promoter holding more than 50%, and ROE more than 15%
+</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=10000, roe_min=15, promoter_holding_min=50</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">26 results</span>
+            <span style="margin-left: 10px; color: #666;">58.6ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #11</span>
+            <span class="query-time">Feb 17, 2026 09:20 AM</span>
+        </div>
+        <div class="query-text">stocks with less than 10000 crore market cap, promoter holding more than 50 percent, ROE at least 15 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=10000, roe_min=15, promoter_holding_min=50</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">26 results</span>
+            <span style="margin-left: 10px; color: #666;">24.0ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #10</span>
+            <span class="query-time">Feb 17, 2026 08:57 AM</span>
+        </div>
+        <div class="query-text">show me stocks with market cap less than 10000 crores, 
+promoter holding more than 50%, and ROE more than 15%
+</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=10000, roe_min=15, promoter_holding_min=50</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">0 results</span>
+            <span style="margin-left: 10px; color: #666;">26.9ms</span>
+        </div>
+        <div class="query-error"><strong>Error:</strong> No stocks match your criteria. Database has 2248 stocks. Try broader filters.</div>
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #9</span>
+            <span class="query-time">Feb 17, 2026 08:54 AM</span>
+        </div>
+        <div class="query-text">stocks with less than 10000 crore market cap, promoter holding more than 50 percent, consistent sales growth, consistent operating margin expansion.
+And ROE atleast 15 percent and ROCE also atleast 15 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=10000, roe_min=15, roce_min=15, promoter_holding_min=50, revenue_growth_min=0, operating_margins_min=0</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">0 results</span>
+            <span style="margin-left: 10px; color: #666;">23.9ms</span>
+        </div>
+        <div class="query-error"><strong>Error:</strong> No stocks match your criteria. Database has 2248 stocks. Try broader filters.</div>
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #8</span>
+            <span class="query-time">Feb 17, 2026 08:50 AM</span>
+        </div>
+        <div class="query-text">stocks with less than 10000 crore market cap, promoter holding more than 50 percent, consistent sales growth, consistent operating margin expansion.
+And ROE atleast 5 percent and ROCE also atleast 15 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=10000, roe_min=5, roce_min=15, promoter_holding_min=50, revenue_growth_min=0, operating_margins_min=0</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">0 results</span>
+            <span style="margin-left: 10px; color: #666;">30.5ms</span>
+        </div>
+        <div class="query-error"><strong>Error:</strong> No stocks match your criteria. Database has 2248 stocks. Try broader filters.</div>
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #7</span>
+            <span class="query-time">Feb 17, 2026 08:48 AM</span>
+        </div>
+        <div class="query-text">stocks with less than 10000 crore market cap, promoter holding more than 50 percent, consistent sales growth, consistent operating margin expansion</div>
+        <div class="query-criteria"><strong>Criteria:</strong> market_cap_max=10000, promoter_holding_min=50, revenue_growth_min=0, operating_margins_min=0</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">100 results</span>
+            <span style="margin-left: 10px; color: #666;">24.5ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #6</span>
+            <span class="query-time">Feb 16, 2026 08:24 PM</span>
+        </div>
+        <div class="query-text">stocks with promoter holding more than 90 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> promoter_holding_min=90</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">39 results</span>
+            <span style="margin-left: 10px; color: #666;">35.0ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #5</span>
+            <span class="query-time">Feb 16, 2026 08:18 PM</span>
+        </div>
+        <div class="query-text">stocks with promoter holding more than 90 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> held_percent_insiders_min=90</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">100 results</span>
+            <span style="margin-left: 10px; color: #666;">22.9ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #4</span>
+            <span class="query-time">Feb 16, 2026 08:18 PM</span>
+        </div>
+        <div class="query-text">stocks with promoter holding more than 90 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> held_percent_insiders_min=90</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">100 results</span>
+            <span style="margin-left: 10px; color: #666;">49.2ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #3</span>
+            <span class="query-time">Feb 16, 2026 08:17 PM</span>
+        </div>
+        <div class="query-text">stocks with promoter holding more than 90 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> held_percent_insiders_min=90</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">100 results</span>
+            <span style="margin-left: 10px; color: #666;">37.2ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #2</span>
+            <span class="query-time">Feb 16, 2026 08:17 PM</span>
+        </div>
+        <div class="query-text">stocks with promoter holding more than 90 percent</div>
+        <div class="query-criteria"><strong>Criteria:</strong> held_percent_insiders_min=90</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">100 results</span>
+            <span style="margin-left: 10px; color: #666;">33.4ms</span>
+        </div>
+        
+    </div>
+
+    <div class="query">
+        <div class="query-header">
+            <span class="query-id">Query #1</span>
+            <span class="query-time">Feb 16, 2026 08:10 PM</span>
+        </div>
+        <div class="query-text">show me IT stocks with good ROE</div>
+        <div class="query-criteria"><strong>Criteria:</strong> roe_min=15</div>
+        <div style="margin-top: 10px;">
+            <span class="query-results">12 results</span>
+            <span style="margin-left: 10px; color: #666;">523.5ms</span>
+        </div>
+        
+    </div>
+
+</body>
+</html>

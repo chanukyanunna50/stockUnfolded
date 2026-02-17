@@ -75,7 +75,7 @@ def main():
     st.title("🔍 Indian Stock Research Dashboard")
 
     # Create tabs
-    tab1, tab2 = st.tabs(["📊 Stock Search", "📜 Query History"])
+    tab1, tab2, tab3 = st.tabs(["📊 Stock Search", "💎 DSIJ Data", "📜 Query History"])
 
     with tab1:
         # Check if we have a symbol to search from popular stocks
@@ -114,6 +114,10 @@ def main():
             display_welcome_screen()
 
     with tab2:
+        # DSIJ Data Query Interface
+        display_dsij_query_interface()
+
+    with tab3:
         # Query history view
         display_query_history()
 
@@ -675,6 +679,327 @@ def display_query_history():
         if st.button("Export to CSV"):
             output_file = query_log.export_to_csv()
             st.success(f"✅ Exported to: {output_file}")
+
+
+def display_dsij_query_interface():
+    """Display DSIJ Data Query Interface with field reference"""
+
+    st.header("💎 DSIJ DataBank Query Interface")
+    st.markdown("Query **4,105 Indian companies** with comprehensive financial data from DSIJ")
+
+    # Initialize session state for results
+    if 'dsij_results' not in st.session_state:
+        st.session_state.dsij_results = None
+    if 'dsij_query_text' not in st.session_state:
+        st.session_state.dsij_query_text = ""
+    if 'dsij_applied_filters' not in st.session_state:
+        st.session_state.dsij_applied_filters = []
+
+    # Load DSIJ data
+    try:
+        dsij_df = pd.read_csv('archives/DSIJ/parsed_databank.csv')
+
+        # Field reference section
+        with st.expander("📋 Available Fields Reference - Click to view all queryable fields"):
+            st.markdown("""
+            **Company Information:**
+            - BSE_Symbol, NSE_Symbol, Company_Name, Sector, Face_Value
+
+            **Financial Performance (Audited Annual):**
+            - Sales_Audited_Cr, NP_Audited_Cr (Net Profit), EPS_Rs, Book_Value_Rs
+            - Capital_Equity_Cr, Dividend_Rs
+
+            **Profitability Ratios:**
+            - RONW_Pct (Return on Net Worth = ROE) - **100% coverage**
+            - Debt_Equity_Ratio
+
+            **Growth Metrics:**
+            - Sales_Growth_Pct - **93% coverage**
+            - NP_Growth_Pct (Net Profit Growth)
+
+            **Ownership:**
+            - Promoter_Pct (Promoter Holding) - **100% coverage**
+            - Institutional_Pct (FII/DII Holding)
+            - Pledged_Pct (Pledged shares)
+            - No_Shareholders_000
+
+            **Market Data:**
+            - Market_Cap_Cr, Price_Rs, Trailing_PE
+            - Week_52_High_Low, Enterprise_Value
+
+            **Latest Quarter:**
+            - Latest_Qtr_Sales_Cr, Latest_Qtr_NP_Cr
+
+            **Year to Date:**
+            - YTD_Sales_Cr, YTD_NP_Cr
+            """)
+
+            # Show actual column names
+            st.markdown("**All Column Names:**")
+            cols_display = ", ".join([f"`{col}`" for col in dsij_df.columns])
+            st.markdown(cols_display)
+
+        # Query input section
+        st.markdown("---")
+        st.subheader("🔍 Ask Your Question")
+
+        # Example queries
+        with st.expander("💡 Example Queries"):
+            st.markdown("""
+            - "Companies with RONW > 20% and Market Cap < 10000 Cr"
+            - "Show me stocks with Promoter holding > 70% and Sales Growth > 15%"
+            - "Find companies with zero debt and RONW > 15%"
+            - "Pharma companies with Sales Growth > 20%"
+            - "Top 20 companies by Market Cap in IT sector"
+            - "Stocks with high dividend (> Rs 50) and low PE (< 20)"
+            """)
+
+        query_text = st.text_area(
+            "Enter your query in natural language",
+            placeholder="Example: Show me companies with RONW > 20%, Promoter holding > 60%, and Sales Growth > 15%",
+            height=100,
+            key="dsij_query"
+        )
+
+        col1, col2, col3 = st.columns([1, 1, 3])
+        with col1:
+            search_button = st.button("🔍 Search DSIJ Data", type="primary")
+        with col2:
+            if st.button("🗑️ Clear Results"):
+                st.session_state.dsij_results = None
+                st.session_state.dsij_query_text = ""
+                st.session_state.dsij_applied_filters = []
+                st.rerun()
+        with col3:
+            st.caption(f"📊 Searching across {len(dsij_df):,} companies")
+
+        # Execute search and store in session state
+        if search_button and query_text:
+            with st.spinner("Analyzing query and searching DSIJ data..."):
+                # Use improved filtering approach
+                results, applied_filters = query_dsij_data(dsij_df, query_text)
+
+                # Store results in session state
+                st.session_state.dsij_results = results
+                st.session_state.dsij_query_text = query_text
+                st.session_state.dsij_applied_filters = applied_filters
+
+        # Display results from session state (persists across reruns)
+        if st.session_state.dsij_results is not None and len(st.session_state.dsij_results) > 0:
+            results = st.session_state.dsij_results
+
+            st.success(f"✅ Found **{len(results)}** stocks matching your criteria!")
+
+            # Show what query was used
+            if st.session_state.dsij_query_text:
+                st.info(f"📝 Query: {st.session_state.dsij_query_text}")
+
+            # Show applied filters in a clear format
+            if st.session_state.dsij_applied_filters:
+                with st.expander("🔍 Applied Filters (Click to see what criteria are being used)", expanded=True):
+                    st.markdown("**Active filters on the results:**")
+                    for i, filter_desc in enumerate(st.session_state.dsij_applied_filters, 1):
+                        if "NOT AVAILABLE" in filter_desc:
+                            st.markdown(f"{i}. ⚠️ {filter_desc}")
+                        else:
+                            st.markdown(f"{i}. ✅ {filter_desc}")
+
+            # Display results with all fields
+            st.markdown("---")
+            st.subheader("📊 Results")
+
+            # Column selector
+            default_cols = ['NSE_Symbol', 'Company_Name', 'Market_Cap_Cr', 'RONW_Pct',
+                           'Promoter_Pct', 'Sales_Growth_Pct', 'Debt_Equity_Ratio', 'Sector']
+
+            available_cols = [col for col in default_cols if col in results.columns]
+
+            selected_cols = st.multiselect(
+                "Select columns to display",
+                options=results.columns.tolist(),
+                default=available_cols,
+                key="dsij_cols"
+            )
+
+            if selected_cols:
+                # Format numeric columns
+                display_df = results[selected_cols].copy()
+
+                # Format percentage columns
+                pct_cols = [col for col in selected_cols if 'Pct' in col or 'Growth' in col]
+                for col in pct_cols:
+                    if col in display_df.columns:
+                        display_df[col] = display_df[col].apply(lambda x: f"{x:.1f}%" if pd.notna(x) else "N/A")
+
+                # Format currency columns
+                curr_cols = [col for col in selected_cols if 'Cap' in col or 'Sales' in col or 'NP_' in col]
+                for col in curr_cols:
+                    if col in display_df.columns and 'Pct' not in col:
+                        display_df[col] = display_df[col].apply(lambda x: f"{x:,.0f}" if pd.notna(x) else "N/A")
+
+                st.dataframe(display_df, use_container_width=True, height=400)
+
+                # Export options
+                csv = results.to_csv(index=False)
+                st.download_button(
+                    label="📥 Download Results (CSV)",
+                    data=csv,
+                    file_name=f"dsij_results_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv",
+                    mime="text/csv"
+                )
+
+            # Detailed view for top results
+            st.markdown("---")
+            st.subheader("🔎 Detailed View - Top 5 Results")
+
+            for i, (idx, stock) in enumerate(results.head(5).iterrows(), 1):
+                with st.expander(f"{i}. {stock.get('NSE_Symbol', stock.get('BSE_Symbol', 'N/A'))} - {stock.get('Company_Name', 'N/A')}"):
+                    col1, col2, col3 = st.columns(3)
+
+                    with col1:
+                        st.metric("Market Cap", f"{stock.get('Market_Cap_Cr', 0):,.0f} Cr")
+                        st.metric("Price", f"₹{stock.get('Price_Rs', 0):,.2f}")
+                        st.metric("RONW (ROE)", f"{stock.get('RONW_Pct', 0):.1f}%")
+
+                    with col2:
+                        st.metric("Promoter %", f"{stock.get('Promoter_Pct', 0):.1f}%")
+                        st.metric("Sales Growth", f"{stock.get('Sales_Growth_Pct', 0):.1f}%")
+                        st.metric("Debt/Equity", f"{stock.get('Debt_Equity_Ratio', 0):.2f}")
+
+                    with col3:
+                        st.metric("PE Ratio", f"{stock.get('Trailing_PE', 0):.1f}")
+                        st.metric("Dividend", f"₹{stock.get('Dividend_Rs', 0):.2f}")
+                        st.metric("Sector", stock.get('Sector', 'N/A'))
+
+                    # Show all fields
+                    if st.checkbox(f"Show all {len(stock)} fields", key=f"show_all_{i}"):
+                        st.json(stock.to_dict())
+
+        elif st.session_state.dsij_results is not None and len(st.session_state.dsij_results) == 0:
+            st.warning("No stocks found matching your criteria. Try broader filters.")
+
+    except FileNotFoundError:
+        st.error("❌ DSIJ data file not found. Please ensure 'archives/DSIJ/parsed_databank.csv' exists.")
+    except Exception as e:
+        st.error(f"❌ Error loading DSIJ data: {e}")
+
+
+def query_dsij_data(df, query_text):
+    """Query DSIJ data based on natural language with improved pattern matching"""
+    import re
+
+    # Convert to numeric for filtering
+    numeric_cols = ['Market_Cap_Cr', 'RONW_Pct', 'Promoter_Pct', 'Sales_Growth_Pct',
+                    'NP_Growth_Pct', 'Debt_Equity_Ratio', 'Trailing_PE', 'Dividend_Rs']
+
+    for col in numeric_cols:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors='coerce')
+
+    filtered = df.copy()
+    applied_filters = []  # Track what filters are applied
+
+    # Market cap filter - handle "less than", "below", "<"
+    if match := re.search(r'market cap.*?(?:less than|below|<)\s*(\d+)', query_text, re.I):
+        threshold = float(match.group(1))
+        filtered = filtered[filtered['Market_Cap_Cr'] < threshold]
+        applied_filters.append(f"Market Cap < {threshold:,.0f} Cr")
+    elif match := re.search(r'market cap.*?(?:more than|above|greater than|>)\s*(\d+)', query_text, re.I):
+        threshold = float(match.group(1))
+        filtered = filtered[filtered['Market_Cap_Cr'] > threshold]
+        applied_filters.append(f"Market Cap > {threshold:,.0f} Cr")
+
+    # RONW/ROE filter - handle "atleast", "at least", "minimum", ">", ">="
+    if match := re.search(r'(?:ronw|roe).*?(?:atleast|at least|minimum|>=?)\s*(\d+)', query_text, re.I):
+        threshold = float(match.group(1))
+        filtered = filtered[(filtered['RONW_Pct'] >= threshold) & (filtered['RONW_Pct'].notna())]
+        applied_filters.append(f"ROE >= {threshold}%")
+
+    # ROCE filter (if available in data) - handle "atleast", "at least", "minimum", ">", ">="
+    if 'ROCE_Pct' in df.columns or 'roce' in query_text.lower():
+        if match := re.search(r'roce.*?(?:atleast|at least|minimum|>=?)\s*(\d+)', query_text, re.I):
+            threshold = float(match.group(1))
+            # ROCE might not be in DSIJ data, so we note it but can't filter
+            if 'ROCE_Pct' in df.columns:
+                filtered = filtered[(filtered['ROCE_Pct'] >= threshold) & (filtered['ROCE_Pct'].notna())]
+                applied_filters.append(f"ROCE >= {threshold}%")
+            else:
+                applied_filters.append(f"ROCE >= {threshold}% (NOT AVAILABLE IN DSIJ DATA)")
+
+    # Promoter holding - handle "more than", "above", "greater than", ">"
+    if match := re.search(r'promoter.*?(?:more than|above|greater than|>|atleast|at least)\s*(\d+)', query_text, re.I):
+        threshold = float(match.group(1))
+        filtered = filtered[(filtered['Promoter_Pct'] > threshold) & (filtered['Promoter_Pct'].notna())]
+        applied_filters.append(f"Promoter > {threshold}%")
+
+    # Sales growth - handle "atleast", "at least", "minimum", ">", ">="
+    if match := re.search(r'(?:sales )?growth.*?(?:atleast|at least|minimum|>=?)\s*(\d+)', query_text, re.I):
+        threshold = float(match.group(1))
+        filtered = filtered[(filtered['Sales_Growth_Pct'] >= threshold) & (filtered['Sales_Growth_Pct'].notna())]
+        applied_filters.append(f"Sales Growth >= {threshold}%")
+
+    # Operating margin - handle "atleast", "at least", "minimum", ">", ">="
+    if 'Operating_Margin_Pct' in df.columns:
+        if match := re.search(r'operating margin.*?(?:atleast|at least|minimum|>=?)\s*(\d+)', query_text, re.I):
+            threshold = float(match.group(1))
+            filtered = filtered[(filtered['Operating_Margin_Pct'] >= threshold) & (filtered['Operating_Margin_Pct'].notna())]
+            applied_filters.append(f"Operating Margin >= {threshold}%")
+    elif 'operating margin' in query_text.lower():
+        applied_filters.append("Operating Margin (NOT AVAILABLE IN DSIJ DATA)")
+
+    # Debt filter - handle "less than", "below", "<", "zero debt", "no debt"
+    if 'zero debt' in query_text.lower() or 'no debt' in query_text.lower():
+        filtered = filtered[(filtered['Debt_Equity_Ratio'] == 0) | (filtered['Debt_Equity_Ratio'].isna())]
+        applied_filters.append("Zero Debt")
+    elif match := re.search(r'debt.*?(?:less than|below|<)\s*(\d*\.?\d+)', query_text, re.I):
+        threshold = float(match.group(1))
+        filtered = filtered[(filtered['Debt_Equity_Ratio'] < threshold) | (filtered['Debt_Equity_Ratio'].isna())]
+        applied_filters.append(f"Debt/Equity < {threshold}")
+
+    # Dividend filter - handle "atleast", "at least", "minimum", ">", ">="
+    if 'dividend' in query_text.lower() and 'Dividend_Rs' in df.columns:
+        if match := re.search(r'dividend.*?(?:atleast|at least|minimum|>=?)\s*(\d+)', query_text, re.I):
+            threshold = float(match.group(1))
+            filtered = filtered[(filtered['Dividend_Rs'] >= threshold) & (filtered['Dividend_Rs'].notna())]
+            applied_filters.append(f"Dividend >= ₹{threshold}")
+        elif 'consistent' in query_text.lower():
+            # Filter for companies that have non-zero dividends
+            filtered = filtered[(filtered['Dividend_Rs'] > 0) & (filtered['Dividend_Rs'].notna())]
+            applied_filters.append("Consistent Dividends (>0)")
+
+    # Free cash flow - note if mentioned but not available
+    if 'free cash flow' in query_text.lower() or 'fcf' in query_text.lower():
+        applied_filters.append("Free Cash Flow (NOT AVAILABLE IN DSIJ DATA)")
+
+    # Sector filter - use word boundaries to prevent partial matches
+    # Map common keywords to DSIJ sector names
+    sector_keywords = {
+        r'\bfood\b': 'Food',
+        r'\bbeverage\b': 'Beverage|Breweries',
+        r'\bconsumer\s+goods\b': 'Consumer',
+        r'\bfmcg\b': 'Consumer',
+        r'\bpharma\b|\bpharmaceutical\b': 'Pharma',
+        r'\bit\b|\binformation\s+technology\b|\bsoftware\b': 'IT',
+        r'\bbank\b|\bbanking\b': 'Bank',
+        r'\bauto\b|\bautomobile\b': 'Auto',
+        r'\btextile\b': 'Textile',
+        r'\bchemical\b': 'Chemical',
+        r'\bsteel\b': 'Steel',
+        r'\bcement\b': 'Cement',
+        r'\binfrastructure\b': 'Infrastructure',
+        r'\breal\s+estate\b': 'Real Estate'
+    }
+
+    for pattern, sector_name in sector_keywords.items():
+        if re.search(pattern, query_text, re.I):
+            filtered = filtered[filtered['Sector'].str.contains(sector_name, case=False, na=False)]
+            applied_filters.append(f"Sector: {sector_name}")
+            break  # Only apply first matching sector
+
+    # Sort by RONW descending (best quality stocks first)
+    filtered = filtered.sort_values('RONW_Pct', ascending=False, na_position='last')
+
+    return filtered, applied_filters
 
 
 if __name__ == "__main__":
